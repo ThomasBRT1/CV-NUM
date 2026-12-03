@@ -1,0 +1,2384 @@
+<title>Thomas Brault</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&family=Geist:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, calm: a personal CV site opened from a QR code
+   IDEA a live LiDAR survey of a real bottling line at night: the scan sweeps it into being, then it runs continuously from pallet to pallet
+   PICTURE full-screen 3D line on a dark floor, point cloud and wireframe ahead of the scan beam, instrument readouts at the edges
+   COLOUR near-black #07080a, off-white #eef1f4 for text and points, grey #858d97 secondary, one cold blue #8ab4ff for the scan and live values
+   TYPE Geist 400 two-tone headline, Geist Mono 400 uppercase for every label and readout
+   LAYOUT top bar with hairline, headline and readouts, left ruler, bottom instrument row; next section rises over the pinned scene */
+:root{color-scheme:dark;--bg:#07080a;--ink:#eef1f4;--mute:#858d97;--dim:#5a616a;--edge:rgba(238,241,244,.12);--acc:#8ab4ff;--mono:"Geist Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+html.locked,html.locked body{overflow:hidden}
+#veil{position:fixed;inset:0;z-index:8;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .3s ease-out}
+#veil.on{opacity:1;transition:opacity .2s ease-in}
+.mono{font-family:var(--mono);font-size:12px;line-height:1.6;letter-spacing:.08em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+#loader{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;transition:opacity .8s ease}
+#loader.out{opacity:0;pointer-events:none}
+#pct{font-weight:300;font-size:clamp(26px,6vw,40px);font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:.01em;transition:opacity .5s ease}
+.foot{position:absolute;left:16px;right:16px;bottom:calc(44px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;color:var(--mute);transition:opacity .5s ease}
+#hero{position:relative;height:800vh}
+.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#stage{position:absolute;inset:0;opacity:0;transition:opacity 1s ease}
+#stage.on{opacity:1}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 75% at 50% 50%,rgba(7,8,10,0) 50%,rgba(7,8,10,.7) 100%)}
+#gl{display:block;width:100%;height:100%}
+.hud{position:absolute;left:0;right:0;z-index:2;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));opacity:0;transform:translateY(8px);transition:opacity .9s ease,transform .9s ease;pointer-events:none}
+.hud.on{opacity:1;transform:none}
+.hud.on a,.hud.on button{pointer-events:auto}
+.top{top:0;padding-top:calc(56px + env(safe-area-inset-top,0px))}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:6;padding:env(safe-area-inset-top,0px) max(4vw,16px,env(safe-area-inset-right,0px)) 0 max(4vw,16px,env(safe-area-inset-left,0px));background:linear-gradient(to bottom,var(--bg) 70%,rgba(7,8,10,0));transition:background-color .3s ease-out}
+#topbar.solid{background:var(--bg)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:56px;border-bottom:1px solid var(--edge)}
+.brand{white-space:nowrap}
+.bar a{white-space:nowrap}
+.bar a.brand{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin-left:-8px;color:var(--ink)}
+.bar a.brand::after{content:none}
+.logo{display:block;width:40px;height:32px;overflow:visible}
+.logo .tr{transform-box:fill-box;transform-origin:right center;transition:transform .3s ease-out}
+.logo .lt{transition:translate .3s ease-out}
+.brand:hover .tr,.brand:focus-visible .tr{transform:scaleX(1.35)}
+.brand:hover .lt,.brand:focus-visible .lt{translate:1px 0}
+.logo .fr{stroke:var(--mute);transition:stroke .2s ease-out}
+.logo .sc{stroke:var(--acc);opacity:0;transform:translateY(0)}
+.brand:hover .fr,.brand:focus-visible .fr{stroke:var(--ink)}
+.brand.scan .sc,.brand:hover .sc{animation:lscan .9s ease-out}
+@keyframes lscan{0%{opacity:0;transform:translateY(0)}12%{opacity:1}88%{opacity:1}100%{opacity:0;transform:translateY(22px)}}
+.bar nav{display:flex;align-items:center;gap:24px;font-size:12px}
+.bar a{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--mute);text-decoration:none;transition:color .2s ease-out}
+.bar a::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:1px;background:var(--acc);transform:scaleX(0);transform-origin:left;transition:transform .3s ease-out}
+.bar a[aria-current]{color:var(--ink)}
+.bar a[aria-current]::after{transform:scaleX(1)}
+.bar a[aria-current] .n{color:var(--acc)}
+.bar a:hover{color:var(--ink)}
+.bar a .n{color:var(--dim);transition:color .2s ease-out}
+.bar a:focus-visible,.ctl:focus-visible{outline:1px solid var(--acc);outline-offset:4px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 24px;padding-top:clamp(16px,2.4vw,26px)}
+.label{color:var(--mute);margin:0 0 10px}
+.head h1{margin:0;font-weight:400;font-size:clamp(28px,3.6vw,42px);line-height:1.08;letter-spacing:-.035em}
+.head h1 span{display:block;color:var(--mute)}
+.readout{display:flex;flex-direction:column;align-items:flex-end;gap:1px;color:var(--mute);white-space:nowrap}
+.readout b{font-weight:400;color:var(--acc)}
+.readout .dim{color:var(--dim)}
+.ruler{position:absolute;left:max(1.6vw,8px);top:30%;bottom:30%;width:22px;z-index:2;opacity:0;transition:opacity .9s ease;pointer-events:none;overflow:hidden;border-left:1px solid var(--edge)}
+.ruler.on{opacity:1}
+.ruler div{position:absolute;left:0;right:0;top:0;will-change:transform}
+.ruler p{position:relative;margin:0;height:48px;color:var(--dim);font-size:12px;padding-left:6px}
+.ruler p::before{content:"";position:absolute;left:-1px;top:6px;width:5px;height:1px;background:var(--mute)}
+.ruler p::after{content:"";position:absolute;left:-1px;top:30px;width:3px;height:1px;background:var(--dim)}
+.bot{bottom:0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + clamp(14px,2.4vw,24px));display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+.hint{display:flex;align-items:center;gap:12px;color:var(--mute)}
+.hint span{position:relative;width:1px;height:30px;background:var(--edge);overflow:hidden}
+.hint span::after{content:"";position:absolute;left:0;top:-40%;width:1px;height:40%;background:var(--acc);animation:drop 1.8s ease-in-out infinite}
+@keyframes drop{to{top:100%}}
+.right{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.count{display:flex;align-items:baseline;gap:10px;color:var(--mute)}
+.count b{font:300 26px/1 Geist,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.ctl{color:var(--ink);background:rgba(7,8,10,.6);border:1px solid rgba(238,241,244,.3);border-radius:2px;height:44px;padding:0 18px;cursor:pointer;transition:border-color .2s ease,background-color .2s ease}
+.ctl:hover{border-color:var(--ink);background:rgba(238,241,244,.06)}
+.ctl:active{transform:scale(.97)}
+#next{position:relative;z-index:3;margin-top:-100vh;min-height:100vh;padding:58vh max(5vw,16px,env(safe-area-inset-right,0px)) 40px max(5vw,16px,env(safe-area-inset-left,0px));background:linear-gradient(to bottom,rgba(7,8,10,0) 0,var(--bg) 52vh)}
+#next .in{position:relative;z-index:1;max-width:1240px;margin:0 auto}
+#dust{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity .3s ease-out}
+#dust.on{opacity:1}
+.rule{height:1px;background:var(--edge);transform-origin:left;transform:scaleX(0);transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.rv{opacity:0;transform:translateY(16px);transition:opacity .9s ease,transform .9s ease}
+.rv.on{opacity:1;transform:none}
+.rv.on .rule,.rv.on.rule,.on>.rule{transform:scaleX(1)}
+.sec .rule{margin:0 0 28px}
+#next h2{margin:0;font-weight:400;font-size:clamp(34px,5vw,64px);line-height:1.04;letter-spacing:-.04em;max-width:15em}
+#next h2 span{display:block;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:clamp(48px,7vw,88px) 0 0;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.stats div{padding:22px 18px 20px 0;display:flex;flex-direction:column;gap:6px}
+.stats div+div{border-left:1px solid var(--edge);padding-left:18px}
+.stats b{font-weight:300;font-size:clamp(34px,4vw,48px);line-height:1;letter-spacing:-.03em}
+.stats span{color:var(--mute);font-size:12px}
+.block{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:16px 24px;margin-top:clamp(64px,9vw,120px)}
+.side .label{position:sticky;top:calc(80px + env(safe-area-inset-top,0px));margin:0;padding-top:18px}
+.main{margin:0;padding:0;list-style:none}
+.main>.rule{margin-bottom:18px}
+.lead{margin:0;font-size:clamp(20px,2.2vw,28px);line-height:1.35;letter-spacing:-.02em;max-width:30em}
+.lead span{color:var(--mute)}
+.row{display:grid;grid-template-columns:170px minmax(0,1fr) minmax(0,1.1fr);gap:8px 24px;padding:0 0 26px;position:relative;align-items:start}
+.row>.rule{grid-column:1/-1;margin-bottom:16px}
+.row .date{margin:0;color:var(--mute);display:flex;align-items:center;gap:8px;padding-top:4px}
+.row .date i{width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(138,180,255,.15)}
+.row.now .date{color:var(--acc)}
+.row h3{margin:0;font-weight:400;font-size:22px;line-height:1.2;letter-spacing:-.02em}
+.row .org{margin:6px 0 0;color:var(--mute)}
+.row.key h3::after{content:"Poste principal";display:inline-block;white-space:nowrap;margin-left:10px;vertical-align:3px;font:400 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--acc);border:1px solid rgba(138,180,255,.4);padding:3px 6px;border-radius:2px}
+.row ul{margin:0;padding:0;list-style:none;color:var(--mute);font-size:15px}
+.row ul li{position:relative;padding-left:18px;margin-bottom:4px}
+.row ul li::before{content:"";position:absolute;left:0;top:.75em;width:8px;height:1px;background:var(--dim)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 24px}
+.cell .rule{margin-bottom:16px}
+.k{margin:0 0 14px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.chips li{font-size:15px;border:1px solid var(--edge);border-radius:2px;padding:7px 12px;color:var(--ink)}
+.mail{display:inline-block;color:var(--ink);text-decoration:none;font-size:clamp(22px,3.4vw,44px);letter-spacing:-.03em;line-height:1.15;border-bottom:1px solid var(--edge);padding-bottom:6px;transition:border-color .25s ease,color .25s ease;overflow-wrap:anywhere}
+.mail:hover{border-color:var(--acc)}
+.mail:focus-visible,.cline a:focus-visible,.foot2 a:focus-visible{outline:1px solid var(--acc);outline-offset:4px}
+.cline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:18px;color:var(--mute)}
+.cline a,.foot2 a,a.mail{position:relative}
+.cline a::before,.foot2 a::before,a.mail::before{content:"";position:absolute;inset:-13px -4px}
+.cline a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--edge);padding-bottom:2px}
+.cline a:hover{border-color:var(--acc)}
+p.mail{margin:0}
+.masked{color:var(--dim);letter-spacing:.08em;border-bottom-color:transparent;user-select:none}
+.reveal{margin-top:32px}
+.note{margin:12px 0 0;color:var(--dim);font-size:12px}
+#coord.open .mail,#coord.open .cline a{animation:unmask .3s ease-out both}
+@keyframes unmask{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#coord.open .mail,#coord.open .cline a{animation:none}}
+.foot2{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:clamp(80px,10vw,140px);padding-top:18px;border-top:1px solid var(--edge);color:var(--dim)}
+.foot2 a{color:var(--mute);text-decoration:none}
+.foot2 a:hover{color:var(--ink)}
+@media (max-width:900px){.block{grid-template-columns:1fr}.side .label{position:static;padding-top:0}.row{grid-template-columns:1fr 1fr}.row ul{grid-column:1/-1}.stats{grid-template-columns:repeat(2,1fr)}.stats div:nth-child(3){border-left:0;padding-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--edge)}}
+@media (max-width:600px){.row{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.row.key h3::after{display:table;margin:8px 0 0}}
+@media (max-width:600px){.hint,.ruler,.opt{display:none}.bar nav{gap:16px}.bar a .n{display:none}.bar a{letter-spacing:.04em}.head{flex-direction:column}.readout{flex-direction:row;flex-wrap:wrap;gap:4px 16px;font-size:12px}.readout .fig{display:none}.label{font-size:12px}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}.rv{opacity:1;transform:none}.rule{transform:none}}
+</style>
+
+<div id="loader" role="status" aria-live="polite">
+  <span id="pct" aria-label="Chargement">0%</span>
+  <p class="foot mono" id="foot">Mise en route de la ligne, merci de patienter</p>
+</div>
+
+<header id="topbar">
+  <div class="bar mono">
+    <a class="brand" href="#hero" id="brand" aria-label="Thomas Brault, retour en haut de page">
+      <svg class="logo" viewBox="0 0 40 32" fill="none" aria-hidden="true" stroke-linecap="square">
+        <defs><linearGradient id="lgTr" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="13" y2="0"><stop offset="0" stop-color="#8ab4ff" stop-opacity="0"/><stop offset="1" stop-color="#8ab4ff"/></linearGradient></defs>
+        <path class="fr" stroke-width="1" d="M1.5 7.5v-6h6M38.5 24.5v6h-6"/>
+        <g class="tr" stroke-width="1.75">
+          <path stroke="url(#lgTr)" d="M0 8.5h13.1"/>
+          <path stroke="url(#lgTr)" stroke-opacity=".45" stroke-width="1" d="M3 12.5h5"/>
+        </g>
+        <g class="lt" transform="translate(4.2 0) skewX(-14)">
+          <path stroke="currentColor" stroke-width="1.75" d="M11 8.5h14.75a3.75 3.75 0 0 1 0 7.5H22M15.5 8.5v15M22 8.5v15h4.75a3.75 3.75 0 0 0 0-7.5H22"/>
+          <circle cx="15.5" cy="23.5" r="1.3" fill="#8ab4ff"/>
+        </g>
+        <line class="sc" x1="3.5" y1="5" x2="36.5" y2="5" stroke-width="1"/>
+      </svg>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#hero" data-s="hero" aria-current="true"><span class="n" aria-hidden="true">01</span>Ligne 3D</a>
+      <a href="#next" data-s="next"><span class="n" aria-hidden="true">02</span>Parcours</a>
+      <a href="#contact" data-s="contact"><span class="n" aria-hidden="true">07</span>Contact</a>
+    </nav>
+  </div>
+</header>
+
+<div id="veil" aria-hidden="true"></div>
+<section id="hero">
+  <div class="pin">
+    <div id="stage">
+      <canvas id="gl" aria-label="Ligne d'embouteillage de vin animée en continu, de la palette de bouteilles vides à la palette de bouteilles remplies, bouchées et étiquetées"></canvas>
+    </div>
+    <div class="ruler" id="ruler" aria-hidden="true"><div id="rulerIn"></div></div>
+    <header class="hud top" id="hudTop">
+      <div class="head">
+        <div>
+          <p class="label mono">(01) Dessin industriel / Ligne 3D<span class="opt"> / En direct</span></p>
+          <h1>Dessinateur industriel.</h1>
+        </div>
+        <div class="readout mono" aria-hidden="true">
+          <span class="fig" id="fig">Fig. 01 / Ligne d'embouteillage</span>
+          <span class="fig dim">Grille locale / 1 : 400</span>
+          <span id="ang">Lacet 000° / Tangage 90°</span>
+          <span><span id="scanN">Scan 01</span> / <b id="scanP">000%</b></span>
+        </div>
+      </div>
+    </header>
+    <div class="hud bot mono" id="hudBot">
+      <div class="hint"><span></span>Faites défiler pour naviguer</div>
+      <div class="right">
+        <div class="count"><b id="cnt">0</b><span id="cntL">bouteilles sorties de ligne</span></div>
+        <button class="ctl mono" id="pause" type="button">Pause</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="next" aria-labelledby="pTitle">
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <div class="in">
+    <header class="sec rv">
+      <p class="label mono">(02) Parcours</p>
+      <div class="rule"></div>
+      <h2 id="pTitle">Du relevé de cotes sur site à la mise en fabrication.</h2>
+    </header>
+
+    <div class="stats rv">
+      <div><b>4</b><span class="mono">ans en dessin industriel</span></div>
+      <div><b>BTS</b><span class="mono">Conception de produits industriels</span></div>
+      <div><b>2</b><span class="mono">logiciels de CAO</span></div>
+      <div><b>B2</b><span class="mono">Anglais</span></div>
+    </div>
+
+    <section class="block" aria-labelledby="hProfil">
+      <div class="side rv"><p class="label mono" id="hProfil">(03) Profil</p></div>
+      <div class="main rv">
+        <div class="rule"></div>
+        <p class="lead">Dessinateur industriel, quatre ans en bureau d'études chez CMS. <span>Conception 3D de machines industrielles sous SolidWorks et AutoCAD, du relevé de cotes sur site jusqu'aux nomenclatures et aux gammes de fabrication. En lien direct avec les clients, les fournisseurs et l'atelier.</span></p>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="hExp">
+      <div class="side rv"><p class="label mono" id="hExp">(04) Expériences</p></div>
+      <ol class="main rows">
+        <li class="row rv now">
+          <div class="rule"></div>
+          <p class="date mono"><i></i>10/2026 — en cours</p>
+          <div><h3>Engagé volontaire</h3><p class="org mono">École de gendarmerie</p></div>
+          <ul><li>Formation EGAV APJA</li></ul>
+        </li>
+        <li class="row rv key">
+          <div class="rule"></div>
+          <p class="date mono">08/2021 — 04/2025</p>
+          <div><h3>Dessinateur industriel</h3><p class="org mono">CMS</p></div>
+          <ul>
+            <li>Modèles 3D de machines industrielles</li>
+            <li>Gammes de fabrication et nomenclatures</li>
+            <li>Gestion des fournisseurs, des clients et du stock</li>
+            <li>Relevés et prises de cotes chez les clients</li>
+          </ul>
+        </li>
+        <li class="row rv">
+          <div class="rule"></div>
+          <p class="date mono">07/2021 — 08/2021</p>
+          <div><h3>Engagé volontaire</h3><p class="org mono">Armée de Terre</p></div>
+          <ul><li>Engagement au 1<sup>er</sup> RCP</li></ul>
+        </li>
+        <li class="row rv">
+          <div class="rule"></div>
+          <p class="date mono">11/2020 — 01/2021</p>
+          <div><h3>Guichetier</h3><p class="org mono">La Poste</p></div>
+          <ul><li>Accueil des clients</li><li>Résolution des conflits</li></ul>
+        </li>
+        <li class="row rv">
+          <div class="rule"></div>
+          <p class="date mono">09/2020 — 10/2021</p>
+          <div><h3>Agent polyvalent</h3><p class="org mono">Leclerc</p></div>
+          <ul><li>Gestion des stocks et organisation du rayon</li><li>Mise en rayon</li></ul>
+        </li>
+      </ol>
+    </section>
+
+    <section class="block" aria-labelledby="hForm">
+      <div class="side rv"><p class="label mono" id="hForm">(05) Formation</p></div>
+      <ol class="main rows">
+        <li class="row rv">
+          <div class="rule"></div>
+          <p class="date mono">2020</p>
+          <div><h3>BTS Conception de produits industriels</h3><p class="org mono">Lycée Dumont d'Urville</p></div>
+          <ul></ul>
+        </li>
+        <li class="row rv">
+          <div class="rule"></div>
+          <p class="date mono">2018</p>
+          <div><h3>Bac STI2D</h3><p class="org mono">Lycée Jean Guéhenno</p></div>
+          <ul><li>Spécialité innovation technologique et éco-conception</li></ul>
+        </li>
+      </ol>
+    </section>
+
+    <section class="block" aria-labelledby="hComp">
+      <div class="side rv"><p class="label mono" id="hComp">(06) Compétences</p></div>
+      <div class="main grid3">
+        <div class="cell rv"><div class="rule"></div><p class="mono k">Logiciels</p><ul class="chips"><li>SolidWorks</li><li>AutoCAD</li></ul></div>
+        <div class="cell rv"><div class="rule"></div><p class="mono k">Langues</p><ul class="chips"><li>Anglais · B2</li></ul></div>
+        <div class="cell rv"><div class="rule"></div><p class="mono k">Permis</p><ul class="chips"><li>B</li><li>A</li></ul></div>
+              </div>
+    </section>
+
+    <section class="block contact" id="contact" aria-labelledby="hCont">
+      <div class="side rv"><p class="label mono" id="hCont">(07) Contact</p></div>
+      <div class="main rv">
+        <div class="rule"></div>
+        <div id="coord">
+          <p class="mail masked" aria-hidden="true">•••••••••••@•••••.•••</p>
+          <div class="cline mono">
+            <span class="masked" aria-hidden="true">•• •• •• •• ••</span>
+            <span>La Coulonche · Orne (61)</span>
+          </div>
+          <button class="ctl mono reveal" id="reveal" type="button">Afficher mes coordonnées</button>
+          <p class="note mono">Masquées pour éviter les robots de spam</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot2 mono">
+      <span>© 2026 Thomas Brault</span>
+      <a href="#hero" id="toTop">Haut de page ↑</a>
+    </footer>
+  </div>
+</section>
+
+<script id="story">
+/* Scroll story and scan: pure modules, no DOM or WebGL. Tested by tests/story.test.mjs. */
+const Story = (() => {
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  // Plant centre: line 2 is turned half a turn about it, so a line-2 position sx sits at world x = 2·cx − sx.
+  const PLANT = { cx: .5, cz: .2 };
+  // Scan extent along a line, from its first machine to its last.
+  const SX0 = -35.5, SX1 = 36.5;
+  // Scroll story, as [start, length] in smoothed scroll progress rs (0 = top of hero, 1 = end of hero).
+  const PHASES = {
+    tilt:    [.01, .15],   // top view → isometric
+    erase1:  [.19, .11],   // Scan 02: line 1 scanned back into points
+    morph:   [.31, .17],   // Recalage: points swirl from line 1 to line 2, camera orbits 180°
+    build2:  [.50, .12],   // Scan 03: line 2 rebuilt from points
+    descend: [.75, .23],   // camera comes down toward the Parcours section
+    erase2:  [.08, .80],   // Scan 04, measured along the descent
+    figSwitch: .5,         // readouts switch to line 2 half way through the morph
+  };
+  const phase = (x, [a, len]) => clamp((x - a) / len);
+
+  // A scan sweeps forward (build) and back (erase); the visible edge is whichever is further back.
+  function sweep(pFwd, pBack, mir) {
+    const sxF = lerp(SX0, SX1, ease(pFwd)), sxB = lerp(SX1, SX0, ease(pBack));
+    return sxB < sxF ? { sx: sxB, dir: -1, mir, morph: false } : { sx: sxF, dir: 1, mir, morph: false };
+  }
+
+  // story(rs, introPi) → everything the hero shows for a scroll position; introPi is the timed Scan 01 progress.
+  function story(rs, introPi) {
+    const k = ease(phase(rs, PHASES.tilt));
+    const pe1 = phase(rs, PHASES.erase1);
+    const m = phase(rs, PHASES.morph);
+    const pb = phase(rs, PHASES.build2);
+    const q = ease(phase(rs, PHASES.descend));
+    const pe2 = phase(q, PHASES.erase2);
+    const line = m <= 0 ? 1 : m >= 1 ? 2 : 'morph';
+    let scan;
+    if (line === 1) scan = { ...sweep(introPi, pe1, false), label: pe1 > 0 ? 'Scan 02' : 'Scan 01', pct: pe1 > 0 ? pe1 : introPi };
+    else if (line === 'morph' || pb <= 0) scan = { sx: SX0, dir: 1, mir: false, morph: true, label: 'Recalage', pct: m };
+    else scan = { ...sweep(pb, pe2, true), label: pe2 > 0 ? 'Scan 04' : 'Scan 03', pct: pe2 > 0 ? pe2 : pb };
+    return {
+      k, q, m, line, l1Visible: line === 1, l2Visible: line === 2, scan,
+      fig: m < PHASES.figSwitch ? 1 : 2,
+      stageOpacity: Math.round((1 - .5 * q) * 100) / 100,
+      hudOpacity: clamp(1 - q * 2),
+    };
+  }
+
+  // scanState(scan) → clip plane, cloud cut and beam, all splitting at the same world x.
+  function scanState({ sx, dir, mir, morph }) {
+    const g = mir ? -1 : 1, wx = mir ? 2 * PLANT.cx - sx : sx;
+    const beamVisible = !morph && sx > SX0 && sx < SX1;
+    return {
+      planeNx: -g, planeConst: sx >= SX1 ? 1e5 : g * wx,
+      uSg: morph ? 1 : g, uSx: morph ? -1e5 : g * wx,
+      cloudVisible: morph || sx < SX1, beamVisible, beamX: wx, beamScaleX: dir * g,
+    };
+  }
+
+  /* Render quality. Resolution comes from a pixel budget, so phones draw near native size (sharp
+     conveyors) at about the cost of a desktop frame. When frames run slow, cheap-to-lose costs go
+     first (soft shadows, shadow resolution); resolution goes last. Quality comes back when frames are fast. */
+  const PIXEL_BUDGET = 2.8e6;
+  const dprFor = (w, h, devDpr) => Math.min(devDpr, Math.max(1.75, Math.sqrt(PIXEL_BUDGET / Math.max(1, w * h))));
+  const QUALITY_LEVELS = [
+    { soft: true,  shadowMap: 2048, res: 1 },
+    { soft: false, shadowMap: 2048, res: 1 },
+    { soft: false, shadowMap: 1024, res: 1 },
+    { soft: false, shadowMap: 1024, res: .85 },
+    { soft: false, shadowMap: 1024, res: .7 },
+  ];
+  const SLOW_MS = 22, FAST_MS = 15, DOWN_AFTER = 500, UP_AFTER = 2000;
+  // quality(state, frameMs) → state: smoothed frame time with hysteresis, one level per step.
+  function quality(st, ms) {
+    if (!st) return { level: 0, avg: ms, slow: 0, fast: 0 };
+    const avg = st.avg * .9 + ms * .1;
+    let { level } = st, slow = avg > SLOW_MS ? st.slow + ms : 0, fast = avg < FAST_MS ? st.fast + ms : 0;
+    if (slow >= DOWN_AFTER && level < QUALITY_LEVELS.length - 1) { level++; slow = 0; }
+    if (fast >= UP_AFTER && level > 0) { level--; fast = 0; }
+    return { level, avg, slow, fast };
+  }
+
+  return { PLANT, SX0, SX1, PHASES, story, scanState, dprFor, quality, QUALITY_LEVELS };
+})();
+</script>
+<script>
+{
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const frac = x => x - Math.floor(x);
+const mod = (a, n) => ((a % n) + n) % n;
+
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+scrollTo(0, 0);
+document.documentElement.classList.add('locked');
+
+/* ---------- loader ---------- */
+const pctEl = $('pct'), foot = $('foot');
+const LOAD_MS = RM ? 250 : 1300;
+let shown = 0, ready = false, failed = false, finished = false;
+const t0 = performance.now();
+function loaderTick(now) {
+  let target = 100 * clamp((now - t0) / LOAD_MS);
+  if (!ready) target = Math.min(target, 92);
+  shown += Math.min(RM ? 100 : 2.6, Math.max(0, target - shown));
+  const v = Math.floor(shown);
+  pctEl.textContent = v + '%';
+  pctEl.style.opacity = clamp(.3 + v / 25);
+  if (v >= 100 && !finished) { finished = true; exitLoader(); return; }
+  if (!failed) requestAnimationFrame(loaderTick);
+}
+requestAnimationFrame(loaderTick);
+function exitLoader() {
+  setTimeout(() => { foot.style.opacity = 0; }, RM ? 0 : 100);
+  setTimeout(() => { pctEl.style.opacity = 0; }, RM ? 0 : 300);
+  setTimeout(() => {
+    $('loader').classList.add('out');
+    scrollTo(0, 0);
+    document.documentElement.classList.remove('locked');
+    startScene();
+  }, RM ? 50 : 650);
+}
+
+/* reveal the CV section as it scrolls into view */
+{
+  const els = document.querySelectorAll('.rv');
+  if (RM || !('IntersectionObserver' in window)) els.forEach(e => e.classList.add('on'));
+  else {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(e => io.observe(e));
+  }
+  const veil = $('veil');
+  let jumping = false;
+  const jump = y => {
+    const land = () => { scrollTo({ top: y, behavior: 'instant' }); snapScene(); upd(); };
+    if (RM) return land();
+    if (jumping) return; jumping = true;
+    veil.classList.add('on');
+    setTimeout(() => { land(); requestAnimationFrame(() => requestAnimationFrame(() => { veil.classList.remove('on'); jumping = false; })); }, 200);
+  };
+  const toTop = ev => { ev.preventDefault(); jump(0); };
+  $('toTop').addEventListener('click', toTop);
+  /* contact details are kept out of the page source and assembled only on request */
+  $('reveal').addEventListener('click', () => {
+    const d = a => String.fromCharCode(...a.map((c, i) => c ^ ((0x5a + i * 7) & 255)));
+    const m = d([46,9,7,2,23,14,170,233,224,248,213,203,218,131,141,241,248,225,152,184,139,140,157,151,44,106,127,122]), t = d([113,82,91,88,78,75,183,187,163,175,151,147]), td = d([106,86,72,87,64,93,183,187,178,168,150,135,153,129]), box = $('coord');
+    const mail = document.createElement('a'); mail.className = 'mail'; mail.href = 'mailto:' + m; mail.textContent = m;
+    const tel = document.createElement('a'); tel.href = 'tel:' + t; tel.textContent = td;
+    box.querySelector('p.mail').replaceWith(mail);
+    box.querySelector('.cline .masked').replaceWith(tel);
+    box.querySelector('.reveal').remove(); box.querySelector('.note').remove();
+    box.classList.add('open'); mail.focus({ preventScroll: true });
+  });
+  /* drifting dust behind the Parcours and Contact sections */
+  const dust = (() => {
+    const cv = $('dust'), c = cv.getContext('2d');
+    let W = 0, H = 0, dpr = 1, ps = [], on = false, raf = 0, last = 0;
+    const size = () => {
+      dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      const n = Math.min(170, Math.round(W * H / 8000));
+      ps = Array.from({ length: n }, () => ({
+        x: Math.random() * W, y: Math.random() * H, z: .3 + Math.random() * .7,
+        vx: (Math.random() - .5) * 6, vy: -(3 + Math.random() * 9),
+        a: .15 + Math.random() * .45, ph: Math.random() * 6.3, acc: Math.random() < .18
+      }));
+    };
+    const draw = now => {
+      const dt = Math.min((now - (last || now)) / 1000, .05); last = now;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+      const sy = scrollY;
+      for (const p of ps) {
+        if (!RM) { p.x += p.vx * p.z * dt; p.y += p.vy * p.z * dt; }
+        if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+        if (p.x < -10) p.x = W + 10; else if (p.x > W + 10) p.x = -10;
+        const y = ((p.y - (RM ? 0 : sy * .06 * p.z)) % (H + 20) + H + 20) % (H + 20) - 10;
+        const tw = RM ? 1 : .6 + .4 * Math.sin(now / 1000 * 1.3 + p.ph);
+        c.globalAlpha = p.a * tw * p.z;
+        c.fillStyle = p.acc ? '#8ab4ff' : '#eef1f4';
+        c.beginPath(); c.arc(p.x, y, .5 + p.z * 1.1, 0, 6.2832); c.fill();
+      }
+      raf = on && !RM ? requestAnimationFrame(draw) : 0;
+    };
+    addEventListener('resize', () => { size(); if (on) draw(performance.now()); });
+    size();
+    return v => {
+      if (v === on) { if (v && RM) draw(performance.now()); return; }
+      on = v; cv.classList.toggle('on', v);
+      if (v && !raf) { last = 0; raf = requestAnimationFrame(draw); }
+    };
+  })();
+  /* top bar: stays fixed, highlights the section in view */
+  const bar = $('topbar'), links = bar.querySelectorAll('a[data-s]'), nx = $('next'), ct = $('contact');
+  links[0].addEventListener('click', toTop);
+  links[1].addEventListener('click', ev => { ev.preventDefault(); jump(nx.getBoundingClientRect().top + scrollY); });
+  links[2].addEventListener('click', ev => { ev.preventDefault(); jump(ct.getBoundingClientRect().top + scrollY - 72); });
+  const brand = $('brand'); brand.addEventListener('click', toTop);
+  if (!RM) setTimeout(() => { brand.classList.add('scan'); setTimeout(() => brand.classList.remove('scan'), 1000); }, 1400);
+  let cur = 'hero', tick = false;
+  const upd = () => {
+    tick = false;
+    const h = innerHeight, de = document.documentElement;
+    const parc = nx.querySelector('.sec').getBoundingClientRect().top < h * .6;
+    const end = scrollY + h >= de.scrollHeight - 4;
+    const s = end || ct.getBoundingClientRect().top < h * .55 ? 'contact' : parc ? 'next' : 'hero';
+    bar.classList.toggle('solid', parc); dust(parc);
+    if (s === cur) return; cur = s;
+    links.forEach(a => a.dataset.s === s ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  };
+  addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
+  addEventListener('resize', upd); upd();
+}
+let startScene = () => {}, snapScene = () => {};
+const sc = document.createElement('script');
+sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+sc.onload = () => { setTimeout(() => { try { initScene(); ready = true; } catch (e) { fail(); console.error(e); } }, 30); };
+sc.onerror = fail;
+document.head.appendChild(sc);
+function fail() { failed = true; foot.textContent = "L'animation n'a pas pu se charger. Rechargez la page."; }
+
+function initScene() {
+  const T = THREE;
+  const canvas = $('gl');
+  // MSAA only on low-density screens: at 2x and above, native resolution already smooths the edges
+  const DEV_DPR = devicePixelRatio || 1;
+  const renderer = new T.WebGLRenderer({ canvas, antialias: DEV_DPR < 2, powerPreference: 'high-performance' });
+  let dpr = Story.dprFor(innerWidth, innerHeight, DEV_DPR);
+  renderer.setPixelRatio(dpr);
+  renderer.outputEncoding = T.sRGBEncoding;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.setClearColor(0x07080a, 1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;   // the sun never moves: shadows are refreshed every other frame in frame()
+  const scene = new T.Scene();
+  let stat = new T.Group();            // everything that never moves: merged into a few meshes at the end
+  scene.add(stat);
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 1400);
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+  /* workshop environment for reflections: grey hall with ceiling light strips */
+  {
+    const pm = new T.PMREMGenerator(renderer);
+    const env = new T.Scene();
+    env.add(new T.Mesh(new T.BoxGeometry(90, 24, 90), new T.MeshBasicMaterial({ color: 0x15171a, side: T.BackSide })));
+    const fl = new T.Mesh(new T.PlaneGeometry(90, 90), new T.MeshBasicMaterial({ color: 0x1c1e22 }));
+    fl.rotation.x = -Math.PI / 2; fl.position.y = -11.9; env.add(fl);
+    const lm = new T.MeshBasicMaterial({ color: 0xffffff }); lm.color.setScalar(4);
+    for (let x = -30; x <= 30; x += 12) for (const z of [-14, 0, 14]) {
+      const p = new T.Mesh(new T.PlaneGeometry(9, 1.4), lm);
+      p.rotation.x = Math.PI / 2; p.position.set(x, 11.8, z); env.add(p);
+    }
+    const wm = new T.MeshBasicMaterial({ color: 0xffffff }); wm.color.setScalar(2.2);
+    const win = new T.Mesh(new T.PlaneGeometry(60, 8), wm); win.position.set(0, 2, -44.8); env.add(win);
+    scene.environment = pm.fromScene(env, .03).texture;
+    pm.dispose();
+  }
+
+  /* light: soft sky from the roof lights plus a sun through high windows */
+  scene.add(new T.HemisphereLight(0xdfe8ff, 0x0b0c0e, .35));
+  const sun = new T.DirectionalLight(0xf1f5ff, 2.1);
+  sun.position.set(-8, 34, 12);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 20, bottom: -20, near: 1, far: 80 });
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = .03;
+  scene.add(sun);
+
+  /* materials (colours given in sRGB) */
+  const lin = m => { m.color && m.color.convertSRGBToLinear(); m.emissive && m.emissive.convertSRGBToLinear(); return m; };
+  const M = (c, o = {}) => lin(new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .55, metalness: .1 }, o)));
+  const inox = M(0xc2c8ce, { roughness: .26, metalness: .9 });
+  const inoxDS = M(0xc2c8ce, { roughness: .26, metalness: .9, side: T.DoubleSide });
+  const brushed = M(0xc9cfd5, { roughness: .38, metalness: .85 });
+  const alu = M(0xa9b1b9, { roughness: .32, metalness: .75 });
+  const plastic = M(0x2c3035, { roughness: .6 });
+  const plasticDS = M(0x2c3035, { roughness: .6, side: T.DoubleSide });
+  const rubber = M(0x1d2024, { roughness: .9 });
+  const rubberDS = M(0x1d2024, { roughness: .9, side: T.DoubleSide });
+  const cabM = M(0xc4c9c4, { roughness: .55 });
+  const seam = M(0x8e938f, { roughness: .8 });
+  const motorM = M(0x5b6775, { roughness: .4, metalness: .35 });
+  const robotM = M(0xe4e7eb, { roughness: .35, metalness: .1 });
+  const jointM = M(0x3a3f45, { roughness: .45, metalness: .3 });
+  const poly = M(0xe4f1fb, { transparent: true, opacity: .14, roughness: .04, metalness: 0, depthWrite: false, side: T.DoubleSide });
+  const glassM = M(0xe7f2f6, { transparent: true, opacity: .3, roughness: .05, depthWrite: false });
+  const fluid = M(0x58091b, { roughness: .06, metalness: 0, emissive: 0x12010a });   // red wine   // red wine
+  const capColor = 0x4a1019;   // burgundy screw cap
+  const capMat = M(capColor, { roughness: .32, metalness: .45 });
+  const foam = M(0x33373c, { roughness: 1 });
+  const wood = M(0xb98f5c, { roughness: .9 });
+  const card = M(0xcdb98f, { roughness: .95 });
+  const safety = M(0x9aa1aa, { roughness: .5, metalness: .2 });
+  const tubeBlue = M(0x2f7fd0, { roughness: .4 });
+  const glow = (c, i = 1) => M(c, { emissive: c, emissiveIntensity: i, roughness: .4 });
+  const redM = M(0xc83a3a, { roughness: .4 }), yelM = M(0xe2b33c, { roughness: .5 });
+  const LED = glow(0x8ab4ff, 1.6), GREEN = glow(0x37c47a, 1.3), DARKLAMP_R = glow(0xc83a3a, 0), DARKLAMP_A = glow(0xe2b33c, 0);
+  function canvasTex(w, h, draw, srgb = true) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c);
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.anisotropy = maxAniso;
+    if (srgb) t.encoding = T.sRGBEncoding;
+    return t;
+  }
+
+  /* helpers: geometry is cached by its parameters, static parts go into `stat` */
+  const gcache = new Map();
+  const G = (key, make) => { let g = gcache.get(key); if (!g) { g = make(); gcache.set(key, g); } return g; };
+  const boxG = (w, h, d) => G(`b${w},${h},${d}`, () => new T.BoxGeometry(w, h, d));
+  const cylG = (r, h, seg = 28) => G(`c${r},${h},${seg}`, () => new T.CylinderGeometry(r, r, h, seg));
+  function add(geo, mat, x, y, z, p = stat, shadow = true) {
+    const m = new T.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = shadow;
+    p.add(m);
+    return m;
+  }
+  const box = (w, h, d, mat, x, y, z, p) => add(boxG(w, h, d), mat, x, y, z, p);
+  const cyl = (r, h, mat, x, y, z, p, seg = 28) => add(cylG(r, h, seg), mat, x, y, z, p);
+  const cylX = (r, h, mat, x, y, z, p, seg) => { const m = cyl(r, h, mat, x, y, z, p, seg); m.rotation.z = Math.PI / 2; return m; };
+  const cylZ = (r, h, mat, x, y, z, p, seg) => { const m = cyl(r, h, mat, x, y, z, p, seg); m.rotation.x = Math.PI / 2; return m; };
+  const UP = new T.Vector3(0, 1, 0);
+  function rod(a, b, r, mat, p = stat, seg = 10) {
+    const A = new T.Vector3(...a), d = new T.Vector3(...b).sub(A);
+    const m = new T.Mesh(new T.CylinderGeometry(r, r, d.length(), seg), mat);
+    m.position.copy(A).addScaledVector(d, .5);
+    m.quaternion.setFromUnitVectors(UP, d.clone().normalize());
+    m.castShadow = true;
+    p.add(m);
+    return m;
+  }
+  function tube(pts, r, mat, p = stat) {
+    return add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a => new T.Vector3(...a))), Math.max(12, pts.length * 10), r, 8), mat, 0, 0, 0, p);
+  }
+  function panel(w, h, x, y, z, ry, p) {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), poly);
+    m.position.set(x, y, z); m.rotation.y = ry; m.renderOrder = 3;
+    p.add(m);
+    return m;
+  }
+  const dummy = new T.Object3D();
+  function inst(geo, mat, list) {
+    const m = new T.InstancedMesh(geo, mat, list.length);
+    list.forEach((a, i) => { dummy.position.set(a[0], a[1], a[2]); dummy.rotation.set(0, a[3] || 0, 0); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  }
+  function geoFrom(pos, uv, idx) {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+  function vribbon(pts, y0, y1, mat, p, closed) {
+    const P = closed ? [...pts, pts[0]] : pts, pos = [], uv = [], idx = [];
+    let u = 0;
+    P.forEach((q, i) => {
+      if (i) u += Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]);
+      pos.push(q[0], y0, q[1], q[0], y1, q[1]);
+      uv.push(u, 0, u, 1);
+    });
+    for (let i = 0; i < P.length - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    const m = new T.Mesh(geoFrom(pos, uv, idx), mat);
+    m.castShadow = m.receiveShadow = true;
+    p.add(m);
+    return m;
+  }
+  function stadium(x0, x1, zc, r) {
+    const pts = [];
+    for (const [cx, a0] of [[x1, -Math.PI / 2], [x0, Math.PI / 2]]) for (let i = 0; i <= 12; i++) { const a = a0 + Math.PI * i / 12; pts.push([cx + Math.cos(a) * r, zc + Math.sin(a) * r]); }
+    return pts;
+  }
+  // merge all meshes under `root` by material into one mesh each (draw calls drop from hundreds to a few dozen)
+  function mergeInto(root, target) {
+    root.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(root.matrixWorld).invert();
+    const buckets = new Map();
+    root.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh) return;
+      const key = o.material.uuid + '|' + (o.castShadow ? 1 : 0) + '|' + o.renderOrder;
+      if (!buckets.has(key)) buckets.set(key, { mat: o.material, cast: o.castShadow, ro: o.renderOrder, list: [] });
+      buckets.get(key).list.push(o);
+    });
+    const v = new T.Vector3(), nm = new T.Matrix3(), mw = new T.Matrix4();
+    const out = [];
+    for (const b of buckets.values()) {
+      let nv = 0, ni = 0;
+      for (const m of b.list) { const g = m.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+      const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
+      let vo = 0, io = 0;
+      for (const m of b.list) {
+        const g = m.geometry, Pa = g.attributes.position, Na = g.attributes.normal, Ua = g.attributes.uv;
+        mw.multiplyMatrices(inv, m.matrixWorld);
+        nm.getNormalMatrix(mw);
+        for (let i = 0; i < Pa.count; i++) {
+          v.fromBufferAttribute(Pa, i).applyMatrix4(mw);
+          pos[(vo + i) * 3] = v.x; pos[(vo + i) * 3 + 1] = v.y; pos[(vo + i) * 3 + 2] = v.z;
+          if (Na) { v.fromBufferAttribute(Na, i).applyMatrix3(nm).normalize(); nor[(vo + i) * 3] = v.x; nor[(vo + i) * 3 + 1] = v.y; nor[(vo + i) * 3 + 2] = v.z; }
+          if (Ua) { uv[(vo + i) * 2] = Ua.getX(i); uv[(vo + i) * 2 + 1] = Ua.getY(i); }
+        }
+        if (g.index) for (let i = 0; i < g.index.count; i++) idx[io + i] = g.index.getX(i) + vo;
+        else for (let i = 0; i < Pa.count; i++) idx[io + i] = vo + i;
+        vo += Pa.count; io += g.index ? g.index.count : Pa.count;
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+      g.setIndex(new T.BufferAttribute(idx, 1));
+      g.computeBoundingSphere();
+      const mesh = new T.Mesh(g, b.mat);
+      mesh.castShadow = b.cast; mesh.receiveShadow = true; mesh.renderOrder = b.ro;
+      out.push(mesh);
+    }
+    root.parent && root.parent.remove(root);
+    out.forEach(m => target.add(m));
+  }
+
+  /* floor: polished concrete with saw-cut joints and yellow safety tape */
+  const concrete = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#1b1d21'; g.fillRect(0, 0, w, h);
+    let sd = 7;
+    const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 26; i++) {
+      const x = rnd() * w, y = rnd() * h, r = 40 + rnd() * 120;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      const tone = rnd() < .5 ? '10,11,13' : '44,47,52';
+      gr.addColorStop(0, `rgba(${tone},.16)`); gr.addColorStop(1, `rgba(${tone},0)`);
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+    for (let i = 0; i < 9000; i++) {
+      const v = rnd() < .5 ? 12 + rnd() * 14 : 50 + rnd() * 20;
+      g.fillStyle = `rgba(${v},${v},${v + 4},.35)`;
+      g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.5, 1 + rnd() * 1.5);
+    }
+    g.fillStyle = 'rgba(120,128,140,.22)'; g.fillRect(0, 0, w, 1); g.fillRect(0, 0, 1, h);
+  });
+  concrete.repeat.set(700 / 9, 700 / 9);
+  const floor = new T.Mesh(new T.PlaneGeometry(700, 700), M(0x6a7078, { map: concrete, roughness: .95, metalness: 0, envMapIntensity: .15 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  {
+    const X0 = -34.2, X1 = 35.2, Z0 = -10.8, Z1 = 11, w = .16;
+    for (const [x, z, sx, sz] of [[(X0 + X1) / 2, Z0, X1 - X0 + w, w], [(X0 + X1) / 2, Z1, X1 - X0 + w, w], [X0, (Z0 + Z1) / 2, w, Z1 - Z0], [X1, (Z0 + Z1) / 2, w, Z1 - Z0]]) {
+      const m = new T.Mesh(new T.PlaneGeometry(sx, sz), safety);
+      m.rotation.x = -Math.PI / 2; m.position.set(x, .006, z); m.receiveShadow = true; stat.add(m);
+    }
+  }
+
+  /* ---------- serpentine path (from the sketch): straight, 180° bend, short return, 180° bend, straight ---------- */
+  const TOP = 1.0, BW = 1.6, SLAT = .4, RB = 2.6, LZ = 5.2;
+  const segs = [
+    { t: 'L', x0: -16, z0: -LZ, x1: 6, z1: -LZ },
+    { t: 'A', cx: 6, cz: -RB, r: RB, a0: -Math.PI / 2, a1: Math.PI / 2 },
+    { t: 'L', x0: 6, z0: 0, x1: -2, z1: 0 },
+    { t: 'A', cx: -2, cz: RB, r: RB, a0: -Math.PI / 2, a1: -Math.PI * 1.5 },
+    { t: 'L', x0: -2, z0: LZ, x1: 18, z1: LZ }
+  ];
+  let acc = 0;
+  for (const g of segs) { g.len = g.t === 'L' ? Math.hypot(g.x1 - g.x0, g.z1 - g.z0) : Math.abs(g.a1 - g.a0) * g.r; g.s0 = acc; acc += g.len; }
+  const LEN = acc;
+  const AT = { x: 0, z: 0, dx: 1, dz: 0 };
+  function at(s, o = { x: 0, z: 0, dx: 1, dz: 0 }) {
+    s = clamp(s, 0, LEN);
+    let g = segs[segs.length - 1];
+    for (const q of segs) if (s <= q.s0 + q.len + 1e-9) { g = q; break; }
+    const t = (s - g.s0) / g.len;
+    if (g.t === 'L') { o.x = lerp(g.x0, g.x1, t); o.z = lerp(g.z0, g.z1, t); o.dx = (g.x1 - g.x0) / g.len; o.dz = (g.z1 - g.z0) / g.len; return o; }
+    const a = lerp(g.a0, g.a1, t), sg = Math.sign(g.a1 - g.a0);
+    o.x = g.cx + g.r * Math.cos(a); o.z = g.cz + g.r * Math.sin(a); o.dx = -Math.sin(a) * sg; o.dz = Math.cos(a) * sg;
+    return o;
+  }
+  const yaw = p => Math.atan2(-p.dz, p.dx);
+  const samples = [];
+  for (const g of segs) {
+    const n = g.t === 'L' ? 1 : Math.ceil(g.len / .12);
+    for (let i = 0; i <= n; i++) { const s = g.s0 + g.len * i / n; samples.push(Object.assign({ s }, at(Math.min(s, g.s0 + g.len - 1e-6)))); }
+  }
+  function sweep(o0, o1, y0, y1, mat, faces = 'tbio', p = stat) {
+    const pos = [], uv = [], idx = [];
+    const strip = (a0, ay, b0, by) => {
+      const base = pos.length / 3;
+      for (const q of samples) {
+        const nx = -q.dz, nz = q.dx;
+        pos.push(q.x + nx * a0, ay, q.z + nz * a0, q.x + nx * b0, by, q.z + nz * b0);
+        uv.push(q.s / SLAT, 0, q.s / SLAT, 1);
+      }
+      for (let i = 0; i < samples.length - 1; i++) { const a = base + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    };
+    if (faces.includes('t')) strip(o0, y1, o1, y1);
+    if (faces.includes('b')) strip(o0, y0, o1, y0);
+    if (faces.includes('i')) strip(o0, y0, o0, y1);
+    if (faces.includes('o')) strip(o1, y0, o1, y1);
+    const m = new T.Mesh(geoFrom(pos, uv, idx), mat);
+    m.castShadow = m.receiveShadow = true;
+    p.add(m);
+    return m;
+  }
+  function along(step, fn, from = step / 2) {
+    for (let s = from; s < LEN; s += step) { const q = at(s); fn(q, yaw(q), -q.dz, q.dx, s); }
+  }
+
+  /* ---------- conveyor: modular belt, stainless side profiles, two-level guide rails, legs ---------- */
+  const beltPattern = (g) => {
+    g.fillStyle = '#454b52'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#23272c'; g.fillRect(0, 0, 5, 64);
+    g.fillStyle = '#5a616a'; g.fillRect(5, 0, 2, 64);
+    g.fillStyle = '#3a3f45'; for (let y = 4; y < 64; y += 10) g.fillRect(30, y, 4, 4);
+  };
+  const btex = canvasTex(64, 64, beltPattern);
+  const beltMat = M(0xffffff, { map: btex, roughness: .7, side: T.DoubleSide });
+  sweep(-BW / 2, BW / 2, TOP - .01, TOP - .01, beltMat, 't', scene);
+  for (const sd of [-1, 1]) {
+    sweep(sd * BW / 2, sd * (BW / 2 + .12), TOP - .36, TOP + .03, inoxDS);
+    sweep(sd * (BW / 2 + .02), sd * (BW / 2 + .1), TOP - .3, TOP - .26, plasticDS, 'tb');
+    sweep(sd * .64, sd * .68, TOP + .35, TOP + .41, inoxDS);
+    sweep(sd * .64, sd * .68, TOP + 1.27, TOP + 1.33, inoxDS);
+  }
+  sweep(-BW / 2 + .1, BW / 2 - .1, TOP - .34, TOP - .3, plasticDS, 'tb');
+  const legs = [], feet = [], bars = [], posts = [], arms = [];
+  along(3.3, (q, th, nx, nz) => {
+    for (const o of [-.78, .78]) {
+      legs.push([q.x + nx * o, (TOP - .36) / 2, q.z + nz * o, th]);
+      feet.push([q.x + nx * o, .03, q.z + nz * o, th]);
+    }
+    bars.push([q.x, .32, q.z, th]);
+  });
+  along(2.2, (q, th, nx, nz) => {
+    for (const o of [-1, 1]) {
+      posts.push([q.x + nx * o * .92, TOP + .63, q.z + nz * o * .92, th]);
+      arms.push([q.x + nx * o * .8, TOP + .38, q.z + nz * o * .8, th]);
+      arms.push([q.x + nx * o * .8, TOP + 1.3, q.z + nz * o * .8, th]);
+    }
+  });
+  inst(new T.BoxGeometry(.13, TOP - .36, .13), inox, legs);
+  inst(new T.CylinderGeometry(.14, .16, .06, 12), plastic, feet);
+  inst(new T.BoxGeometry(.08, .08, 1.5), inox, bars);
+  inst(new T.BoxGeometry(.05, 1.42, .05), inox, posts);
+  inst(new T.BoxGeometry(.05, .05, .26), inox, arms);
+  function placeT(g, s) { const q = at(s); g.position.set(q.x, 0, q.z); g.rotation.y = yaw(q); return g; }
+  function gearmotor(p, x, z, ry) {
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; p.add(g);
+    box(.6, .6, .5, motorM, 0, TOP - .2, 0, g);
+    cylX(.27, .95, motorM, -.8, TOP - .2, 0, g);
+    for (let i = 0; i < 6; i++) cylX(.3, .03, brushed, -.45 - i * .13, TOP - .2, 0, g);
+    cylX(.24, .16, plastic, -1.35, TOP - .2, 0, g);
+    box(.32, .2, .3, motorM, -.75, TOP + .15, 0, g);
+    cylZ(.06, .5, inox, 0, TOP - .2, -.3, g, 12);
+  }
+  for (const s of [0, LEN]) {
+    const g = placeT(new T.Group(), s); g.position.y = TOP - .17; stat.add(g);
+    cylZ(.19, BW + .14, inox, 0, 0, 0, g);
+    box(.06, .4, BW + .28, inox, 0, -.05, 0, g);
+  }
+  { const g = placeT(new T.Group(), LEN); stat.add(g); gearmotor(g, -.1, 1.2, 0); }
+  { const g = placeT(new T.Group(), 38.0); stat.add(g); gearmotor(g, 0, -1.2, Math.PI); }
+
+  /* ---------- continuous line: bottles never stop ---------- */
+  const V = 1.35, P = 3.0, TC = P / V;          // belt speed, pitch, cycle time
+  const Fs = 7.0, Fc = 7.6;                      // filler: nozzle A starts tracking at Fs
+  const Cs1 = 31.0, Cc = 34.2, WHEELS = [-1.2, .2, 1.6]; // capper: pick-off, centre, spindle wheels (local x)
+  const Vs = 48.6;                               // vision inspection
+  const Ls = 52.0, LW = 2.4;                     // labeller: peel edge and wrap length
+  function mach(s) { const S = placeT(new T.Group(), s), Dg = placeT(new T.Group(), s); stat.add(S); scene.add(Dg); return [S, Dg]; }
+  function stackLight(p, x, y, z) {
+    cyl(.03, .5, inox, x, y + .25, z, p, 8);
+    cyl(.1, .17, DARKLAMP_R, x, y + .6, z, p, 16);
+    cyl(.1, .17, DARKLAMP_A, x, y + .78, z, p, 16);
+    cyl(.1, .17, GREEN, x, y + .96, z, p, 16);
+    cyl(.1, .05, plastic, x, y + 1.07, z, p, 16);
+  }
+  function cabinet(p, w, h, d, x, z, ry) {
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; p.add(g);
+    box(w, .14, d, plastic, 0, .07, 0, g);
+    box(w, h, d, cabM, 0, .14 + h / 2, 0, g);
+    box(.02, h - .2, .02, seam, 0, .14 + h / 2, d / 2 + .005, g);
+    for (const sx of [-1, 1]) {
+      box(.05, .32, .05, plastic, sx * .14, .14 + h * .55, d / 2 + .03, g);
+      for (let i = 0; i < 4; i++) box(w / 2 - .4, .03, .02, seam, sx * w / 4, .4 + i * .09, d / 2 + .005, g);
+    }
+    box(.28, .28, .06, yelM, w / 2 - .35, .14 + h - .35, d / 2 + .03, g);
+    cylZ(.09, .1, redM, w / 2 - .35, .14 + h - .35, d / 2 + .1, g, 16);
+    return g;
+  }
+  function guardFrame(g, xs, zs, h, mid) {
+    for (const x of xs) for (const z of zs) { box(.12, h, .12, alu, x, h / 2, z, g); cyl(.14, .06, plastic, x, .03, z, g, 12); }
+    const x0 = xs[0], x1 = xs[xs.length - 1], z0 = zs[0], z1 = zs[zs.length - 1];
+    for (const z of zs) for (const y of [h, mid, .55]) box(x1 - x0 + .12, .1, .1, alu, (x0 + x1) / 2, y, z, g);
+    for (const x of [x0, x1]) for (const y of [h, mid, .55]) box(.1, .1, z1 - z0, alu, x, y, (z0 + z1) / 2, g);
+    for (const z of [z0, z1]) panel(x1 - x0, h - 1.1, (x0 + x1) / 2, (h + 1.1) / 2, z, 0, g);
+    for (const x of [x0, x1]) panel(z1 - z0, h - mid, x, (h + mid) / 2, (z0 + z1) / 2, Math.PI / 2, g);
+  }
+  const hmiTex = canvasTex(256, 160, (g, w, h) => {
+    g.fillStyle = '#0f1a1a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#8ab4ff'; g.fillRect(14, 14, 90, 8);
+    g.fillStyle = '#9fb3c6'; for (let i = 0; i < 4; i++) g.fillRect(14, 40 + i * 22, 60 + (i * 37) % 70, 6);
+    g.strokeStyle = '#5cc9c1'; g.lineWidth = 3; g.beginPath(); g.arc(190, 90, 34, -1.3, 3.6); g.stroke();
+    g.fillStyle = '#37c47a'; g.fillRect(150, 140, 80, 8);
+  });
+  const hmiMat = new T.MeshBasicMaterial({ map: hmiTex, toneMapped: false });
+  function hmiOn(p, x, y, z, ry, armFrom) {
+    if (armFrom) rod(armFrom, [x, y, z], .04, inox, p);
+    const h = new T.Group(); h.position.set(x, y, z); h.rotation.y = ry; p.add(h);
+    box(1.0, .7, .1, cabM, 0, 0, 0, h);
+    add(new T.PlaneGeometry(.86, .54), hmiMat, 0, 0, .056, h, false);
+  }
+  // photoelectric sensor with reflector across the belt
+  function sensor(s) {
+    const g = placeT(new T.Group(), s); stat.add(g);
+    box(.05, .9, .05, inox, 0, TOP + .7, -1.02, g);
+    box(.16, .22, .14, plastic, 0, TOP + .95, -.9, g);
+    box(.05, .05, .02, LED, 0, TOP + .98, -.82, g);
+    box(.05, .9, .05, inox, 0, TOP + .7, 1.02, g);
+    cylZ(.07, .03, redM, 0, TOP + .95, .95, g, 16);
+  }
+  [Fs - 4.4, Cs1 - 1.4, Vs - 1.2, Ls - 1.1, LEN - 1.4].forEach(sensor);
+
+  /* FILLER: tracking linear filler. Two nozzles ride a servo axis with the bottles, dive, fill, rise and return */
+  const [F, FD] = mach(Fc);
+  const FL = 4.6, FZO = -1.6, FZI = 1.4, FH = 5.6;
+  guardFrame(F, [-FL, -1.5, 1.6, FL], [FZO, FZI], FH, 3.7);
+  box(2 * FL, .26, .3, alu, 0, 5.05, -.62, F);
+  box(2 * FL - .2, .05, .1, inox, 0, 5.2, -.62, F);
+  for (const x of [-FL, 0, FL]) box(.1, .45, .1, alu, x, 5.4, -.62, F);
+  box(.4, .4, .4, motorM, FL - .3, 5.05, -1.0, F);
+  cylZ(.17, .5, motorM, FL - .3, 5.05, -1.45, F, 18);
+  box(2 * FL, .04, .38, alu, 0, 5.66, -1.15, F);
+  const TK = [-3.0, -2.75];
+  for (const dx of [-.42, .42]) for (const dz of [-.42, .42]) box(.08, 3.7, .08, inox, TK[0] + dx, 1.85, TK[1] + dz, F);
+  box(1.0, .06, 1.0, inox, TK[0], 3.72, TK[1], F);
+  cyl(.6, 1.5, inox, TK[0], 4.55, TK[1], F, 40);
+  { const d = add(new T.SphereGeometry(.6, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2), inox, TK[0], 5.3, TK[1], F); d.scale.y = .4; }
+  cyl(.14, .32, motorM, TK[0], 5.7, TK[1], F, 16);
+  box(.26, .16, .26, motorM, TK[0], 5.5, TK[1], F);
+  cyl(.045, 1.2, glassM, TK[0] + .66, 4.55, TK[1], F, 10);
+  cyl(.028, .9, fluid, TK[0] + .66, 4.4, TK[1], F, 8);
+  tube([[TK[0], 3.75, TK[1] + .2], [TK[0] - .6, 3.9, TK[1] + .9], [-4.2, 4.9, -1.5], [-4.2, 5.72, -1.25]], .06, inox, F);
+  cabinet(F, 2.4, 2.6, .7, 2.4, -2.15, Math.PI);
+  hmiOn(F, FL + .8, 4.2, FZO - .6, Math.PI * .8, [FL, 4.2, FZO]);
+  stackLight(F, FL, FH + .05, FZI);
+  // air preparation unit (filter-regulator) on a post
+  box(.5, .14, .16, alu, -FL - .12, 2.6, FZO + .4, F);
+  for (const dx of [-.12, .12]) { cyl(.07, .32, glassM, -FL - .12 + dx, 2.36, FZO + .4, F, 12); cyl(.05, .04, inox, -FL - .12 + dx, 2.2, FZO + .4, F, 12); }
+  cylX(.07, .04, M(0xf2f2f2), -FL - .2, 2.82, FZO + .4, F, 16);
+  tube([[-FL - .12, 2.67, FZO + .4], [-FL - .12, 3.4, FZO + .2], [-FL + .2, 4.9, -.9], [-1.5, 5.35, -.9]], .025, tubeBlue, F);
+  // moving carriage (dynamic)
+  const fCar = new T.Group(); FD.add(fCar);
+  box(1.0, .36, .12, plastic, -P / 2, 5.05, -.42, fCar);
+  box(P + .7, 1.1, .08, alu, -P / 2, 4.55, -.34, fCar);
+  for (const x of [-P + .25, -.25]) cyl(.04, 1.2, inox, x, 4.5, -.25, fCar, 10);
+  cyl(.1, .55, motorM, -P / 2, 4.85, -.22, fCar, 16);
+  box(.1, .95, .1, alu, -P / 2, 5.75, -.42, fCar);
+  box(.1, .1, .8, alu, -P / 2, 6.2, -.78, fCar);
+  const fBar = new T.Group(); fCar.add(fBar);
+  box(P + .5, .16, .22, inox, -P / 2, 4.42, 0, fBar);
+  cyl(.035, .6, inox, -P / 2, 4.75, -.22, fBar, 8);
+  box(.1, .1, .25, inox, -P / 2, 4.45, -.12, fBar);
+  for (const x of [-P + .25, -.25]) box(.16, .14, .14, plastic, x, 4.45, -.25, fBar);
+  for (const x of [0, -P]) {
+    box(.3, .32, .3, inox, x, 4.2, 0, fBar);
+    cylX(.08, .24, motorM, x + .26, 4.24, 0, fBar, 12);
+    cyl(.055, .7, inox, x, 3.8, 0, fBar, 14);
+  }
+  const CH_XF = -4.2, CH_Y = 5.74, CH_R = .25, CH_Z = -1.15, CH_L = 7.0, CH_N = 46;
+  const chainM = new T.InstancedMesh(boxG(.17, .13, .26), plastic, CH_N);
+  chainM.castShadow = true; chainM.frustumCulled = false;
+  FD.add(chainM);
+  const streamMat = M(0x5cc9c1, { transparent: true, opacity: .8, roughness: .1 });
+  const streamGeo = new T.CylinderGeometry(.035, .035, 1, 10); streamGeo.translate(0, -.5, 0);
+  const streams = [0, 1].map(() => { const m = new T.Mesh(streamGeo, streamMat); m.visible = false; FD.add(m); return m; });
+  function chainUpdate(xc) {
+    const xb = (CH_L + CH_XF + xc) / 2, low = xb - CH_XF, arc = Math.PI * CH_R;
+    for (let i = 0; i < CH_N; i++) {
+      const l = (i + .5) / CH_N * (CH_L + arc);
+      let x, y, a = 0;
+      if (l < low) { x = CH_XF + l; y = CH_Y; }
+      else if (l < low + arc) { const th = (l - low) / CH_R - Math.PI / 2; x = xb + Math.cos(th) * CH_R; y = CH_Y + CH_R + Math.sin(th) * CH_R; a = th + Math.PI / 2; }
+      else { x = xb - (l - low - arc); y = CH_Y + 2 * CH_R; a = Math.PI; }
+      dummy.position.set(x, y, CH_Z); dummy.rotation.set(0, 0, a); dummy.updateMatrix();
+      chainM.setMatrixAt(i, dummy.matrix);
+    }
+    chainM.instanceMatrix.needsUpdate = true;
+  }
+
+  /* CAPPER: inline continuous capper. The bottle picks a cap from the chute, a skid seats it, three pairs of spindle wheels screw it; gripper belts hold the bottle */
+  const [C, CD] = mach(Cc);
+  guardFrame(C, [-2.7, 2.7], [-1.3, 1.3], 5.0, 3.7);
+  for (const z of [-.62, .62]) box(5.4, .18, .18, alu, 0, 4.35, z, C);
+  for (const x of [-2.7, 2.7]) box(.12, .12, 2.6, alu, x, 4.35, 0, C);
+  const discs = [];
+  for (const x of WHEELS) for (const sd of [-1, 1]) {
+    const z = sd * .62;
+    cyl(.15, .55, motorM, x, 3.95, z, C, 18);
+    box(.32, .08, .32, brushed, x, 3.64, z, C);
+    cyl(.04, .3, inox, x, 3.45, z, C, 8);
+    const d = new T.Group(); d.position.set(x, TOP + 2.24, z); CD.add(d);
+    cyl(.35, .12, rubber, 0, 0, 0, d, 32);
+    cyl(.1, .14, inox, 0, 0, 0, d, 16);
+    for (let i = 0; i < 4; i++) box(.18, .02, .04, brushed, Math.cos(i * 1.57) * .2, .07, Math.sin(i * 1.57) * .2, d).rotation.y = -i * 1.57;
+    discs.push([d, sd]);
+  }
+  box(1.5, .04, .34, inox, -2.25, TOP + 2.44, 0, C).rotation.z = -.06;
+  const gripTex = canvasTex(32, 8, (g) => { g.fillStyle = '#3b4148'; g.fillRect(0, 0, 32, 8); g.fillStyle = '#23272c'; g.fillRect(0, 0, 8, 8); });
+  gripTex.repeat.set(1 / .14, 1);
+  const gripMat = M(0xffffff, { map: gripTex, roughness: .85, side: T.DoubleSide });
+  for (const sd of [-1, 1]) {
+    vribbon(stadium(-1.9, 2.3, sd * .76, .18), TOP + .55, TOP + 1.1, gripMat, C, true);
+    for (const x of [-1.9, 2.3]) cyl(.17, .6, brushed, x, TOP + .82, sd * .76, C, 18);
+    box(4.2, .05, .42, alu, .2, TOP + .5, sd * .78, C);
+    cyl(.13, .4, motorM, 2.3, TOP + 1.33, sd * .76, C, 16);
+  }
+  add(new T.TorusGeometry(.2, .025, 8, 24), plastic, 0, 4.6, 1.42, C);
+  cylZ(.03, .2, inox, 0, 4.6, 1.34, C, 8);
+  stackLight(C, 2.7, 5.05, 1.3);
+  // vibratory bowl inside the first bend
+  const BC = new T.Vector3(6.1, 0, -2.6);
+  cyl(.6, .06, plastic, BC.x, .03, BC.z);
+  cyl(.17, 3.1, inox, BC.x, 1.6, BC.z, stat, 16);
+  cyl(.75, .45, cabM, BC.x, 3.38, BC.z, stat, 32);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; box(.12, .2, .12, brushed, BC.x + Math.cos(a) * .6, 3.68, BC.z + Math.sin(a) * .6); }
+  add(new T.CylinderGeometry(1.1, 1.0, .62, 44, 1, true), inoxDS, BC.x, 4.07, BC.z, stat, false);
+  cyl(1.0, .04, inox, BC.x, 3.78, BC.z, stat, 40);
+  add(new T.ConeGeometry(.5, .32, 32), inox, BC.x, 3.96, BC.z);
+  const capGeo = new T.CylinderGeometry(.215, .225, .34, 24);   // wine screw cap / capsule, fits the neck
+  {
+    const pos = [], uv = [], idx = [], N = 140, turns = 2.1;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, a = t * turns * Math.PI * 2, y = 3.8 + t * .55;
+      for (const r of [.78, 1.02]) { pos.push(BC.x + Math.cos(a) * r, y, BC.z + Math.sin(a) * r); uv.push(t, r); }
+      if (i < N) { const b = i * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+    }
+    const m = new T.Mesh(geoFrom(pos, uv, idx), inoxDS); m.receiveShadow = true; stat.add(m);
+    const capsI = [];
+    for (let i = 0; i < 12; i++) { const t = .08 + i * .075, a = t * turns * Math.PI * 2; capsI.push([BC.x + Math.cos(a) * .9, 3.93 + t * .55, BC.z + Math.sin(a) * .9, 0]); }
+    for (let i = 0; i < 7; i++) { const a = i * .9, r = .6 + (i % 2) * .12; capsI.push([BC.x + Math.cos(a) * r, 3.93, BC.z + Math.sin(a) * r, 0]); }
+    inst(capGeo, capMat, capsI);
+  }
+  const pk = at(Cs1, {});
+  const chB = new T.Vector3(pk.x, TOP + 2.34, pk.z);
+  const toB = new T.Vector3(chB.x - BC.x, 0, chB.z - BC.z).normalize();
+  const chA = new T.Vector3(BC.x + toB.x * 1.1, 4.5, BC.z + toB.z * 1.1);
+  const chDir = chB.clone().sub(chA), chLen = chDir.length(); chDir.normalize();
+  const chSide = new T.Vector3(-chDir.z, 0, chDir.x).normalize();
+  const chEnd = chB.clone().addScaledVector(chDir, -.35);
+  for (const o of [-.3, .3]) rod(chA.clone().addScaledVector(chSide, o).toArray(), chEnd.clone().addScaledVector(chSide, o).toArray(), .025, inox);
+  rod(chA.clone().add(new T.Vector3(0, -.16, 0)).toArray(), chEnd.clone().add(new T.Vector3(0, -.16, 0)).toArray(), .03, inox);
+  rod([BC.x + toB.x * .5, 3.6, BC.z + toB.z * .5], chA.clone().lerp(chEnd, .5).add(new T.Vector3(0, -.18, 0)).toArray(), .03, alu);
+  const CHUTE_SP = .6;
+
+  /* VISION: camera with ring light over the necks, backlight panel opposite, reject pusher downstream */
+  {
+    const g = placeT(new T.Group(), Vs); stat.add(g);
+    box(.12, 3.0, .12, alu, 0, 1.5, -1.45, g);
+    cyl(.16, .05, plastic, 0, .03, -1.45, g, 12);
+    box(.1, .1, .55, alu, 0, 2.6, -1.2, g);
+    box(.34, .28, .5, plastic, 0, 2.55, -.95, g);
+    cylZ(.1, .2, inox, 0, 2.55, -.62, g, 18);
+    add(new T.TorusGeometry(.2, .035, 8, 28), glow(0xffffff, 1.6), 0, 2.55, -.52, g, false);
+    box(1.4, 1.5, .08, cabM, 0, 2.15, 1.12, g);
+    box(1.2, 1.3, .02, glow(0xf4f8ff, .9), 0, 2.15, 1.07, g);
+    box(.12, 1.5, .12, alu, 0, .75, 1.2, g);
+    // reject pusher (pneumatic cylinder across the belt)
+    const r = placeT(new T.Group(), Vs + 1.4); stat.add(r);
+    cylZ(.11, .8, motorM, 0, TOP + .8, -1.45, r, 16);
+    cylZ(.035, .3, inox, 0, TOP + .8, -.95, r, 8);
+    box(.5, .4, .06, plastic, 0, TOP + .8, -.8, r);
+    box(.12, TOP + .8, .12, alu, 0, (TOP + .8) / 2, -1.45, r);
+  }
+
+  /* LABELLER: wrap-around labeller working on the fly */
+  const [Lb, LD] = mach(Ls - .12);
+  box(1.5, .06, 1.3, plastic, 0, .03, 2.25, Lb);
+  box(.5, 1.3, .5, cabM, 0, .7, 2.25, Lb);
+  box(2.9, .08, 1.75, alu, 0, 1.42, 1.85, Lb);
+  box(.32, .3, .32, motorM, .75, 1.22, 2.05, Lb);
+  cyl(.16, .5, motorM, .75, .85, 2.05, Lb, 16);
+  const reelA = new T.Group(); reelA.position.set(-.55, 0, 2.0); LD.add(reelA);
+  cyl(.8, .04, alu, 0, 1.48, 0, reelA, 40);
+  const roll = cyl(.64, .7, M(0xf3f4f5, { roughness: .7 }), 0, 1.85, 0, reelA, 40);
+  cyl(.16, .78, plastic, 0, 1.88, 0, reelA, 16);
+  for (let i = 0; i < 3; i++) box(.7, .03, .06, alu, Math.cos(i * 2.09) * .35, 2.24, Math.sin(i * 2.09) * .35, reelA).rotation.y = -i * 2.09;
+  const reelB = new T.Group(); reelB.position.set(.95, 0, 2.15); LD.add(reelB);
+  cyl(.48, .04, alu, 0, 1.48, 0, reelB, 32);
+  cyl(.32, .7, M(0xd8c79e, { roughness: .8 }), 0, 1.85, 0, reelB, 32);
+  cyl(.12, .78, plastic, 0, 1.88, 0, reelB, 16);
+  for (const r of [[-1.3, 1.18], [.55, 1.15], [.2, 1.6]]) cyl(.07, .74, inox, r[0], 1.85, r[1], Lb, 12);
+  box(.05, .74, .5, inox, .12, 1.85, .88, Lb).rotation.y = .5;
+  box(.18, .22, .14, plastic, -.45, 2.35, .95, Lb);
+  box(.05, .05, .05, LED, -.45, 2.25, .87, Lb);
+  const webTex = canvasTex(128, 32, (g, w, h) => {
+    g.fillStyle = '#d8c79e'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f6f7f8'; g.fillRect(8, 2, w - 16, h - 4);
+    g.fillStyle = '#4f7fd6'; g.fillRect(8, 2, w - 16, 3); g.fillRect(8, h - 5, w - 16, 3);
+  });
+  webTex.repeat.set(1 / 1.1, 1);
+  vribbon([[-.55, 1.36], [-1.3, 1.11], [.12, .64]], 1.52, 2.18, M(0xffffff, { map: webTex, roughness: .7, side: T.DoubleSide }), Lb);
+  vribbon([[.12, .64], [.55, 1.08], [.2, 1.53], [.95, 1.83]], 1.52, 2.18, M(0xd8c79e, { roughness: .8, side: T.DoubleSide }), Lb);
+  const wrapTex = canvasTex(32, 8, (g) => { g.fillStyle = '#2a2e33'; g.fillRect(0, 0, 32, 8); g.fillStyle = '#3c4148'; g.fillRect(0, 0, 6, 8); });
+  wrapTex.repeat.set(1 / .12, 1);
+  vribbon(stadium(.25, 2.75, -.85, .25), 1.55, 2.15, M(0xffffff, { map: wrapTex, roughness: .9, side: T.DoubleSide }), Lb, true);
+  for (const x of [.25, 2.75]) cyl(.22, .66, brushed, x, 1.85, -.85, Lb, 20);
+  box(2.9, .08, .62, alu, 1.5, 1.48, -.85, Lb);
+  box(.2, 1.45, .2, cabM, 1.5, .73, -1.3, Lb);
+  cyl(.15, .4, motorM, 2.75, 2.38, -.85, Lb, 16);
+  box(2.3, .62, .16, foam, 1.55, 1.85, .7, Lb);
+  box(2.3, .5, .06, alu, 1.55, 1.85, .85, Lb);
+  box(.12, 1.85, .12, alu, 2.4, .93, 1.0, Lb);
+  stackLight(Lb, -1.3, 1.46, 2.55);
+
+  /* line control cabinet */
+  cabinet(stat, 2.8, 3.0, .9, -14.4, -8.4, 0);
+  stackLight(stat, -13.2, 3.14, -8.4);
+  hmiOn(stat, -12.2, 2.3, -7.6, 0, null);
+  box(.1, 2.0, .1, alu, -12.2, 1.0, -7.7);
+
+  /* ---------- end-of-line cells: accumulation tables, pallets, 4-axis palletising robots, fencing ---------- */
+  const D = 1.15, ROWT = 4 * TC, VT = .9, HOFF = 2.62, HT = 1.0;
+  const laneZ = (cz, l) => cz + (l - 1.5) * D;
+  const L1Y = .53, L2Y = .53 + 2.15 + .04;
+  const HC = L2Y + 2.15 + .3 + HOFF;            // carry height of the gripper head
+  const CZI = -LZ, CZO = LZ;
+  const IN = { x0: -24.4, x1: -16.25, fx: -19.0, xp: -22.9, px: -27.6, robot: [-25.4, -1.3] };
+  const OUT = { x0: 18.25, x1: 25.8, ex0: 20.6, ex: 25.0, px: 29.6, robot: [27.2, 1.3] };
+  const tabTex = (dir) => {
+    const t = canvasTex(64, 64, (g) => {
+      g.fillStyle = '#4b5159'; g.fillRect(0, 0, 64, 64);
+      g.fillStyle = '#2a2e33'; g.fillRect(0, 0, 4, 64); g.fillRect(0, 31, 64, 2);
+      g.fillStyle = '#5c636c'; g.fillRect(4, 0, 2, 64);
+    });
+    return t;
+  };
+  const tIn = tabTex(), tOut = tabTex();
+  function table(x0, x1, cz, tex, guideFrom, guideTo, funnelAtStart) {
+    const len = x1 - x0, W = 5.0, cx = (x0 + x1) / 2;
+    tex.repeat.set(len / .5, W / .5);
+    const belt = new T.Mesh(new T.PlaneGeometry(len, W), M(0xffffff, { map: tex, roughness: .7 }));
+    belt.rotation.x = -Math.PI / 2; belt.position.set(cx, TOP - .01, cz); belt.receiveShadow = true; scene.add(belt);
+    for (const sd of [-1, 1]) {
+      box(len + .2, .38, .14, inox, cx, TOP - .17, cz + sd * (W / 2 + .07));
+      box(len, .05, .08, plasticDS, cx, TOP - .32, cz + sd * (W / 2 + .07));
+    }
+    box(len, .06, W - .2, plastic, cx, TOP - .34, cz);
+    for (let x = x0 + .4; x <= x1 - .3; x += (len - .7) / 3) for (const sd of [-1, 1]) {
+      box(.14, TOP - .36, .14, inox, x, (TOP - .36) / 2, cz + sd * (W / 2 - .1));
+      cyl(.15, .06, plastic, x, .03, cz + sd * (W / 2 - .1), stat, 12);
+    }
+    for (let x = x0 + .4; x <= x1 - .3; x += (len - .7) / 3) box(.08, .08, W - .3, inox, x, .32, cz);
+    // straight guides along the lanes part, funnel or divider at the line end
+    const gx0 = funnelAtStart ? guideTo : x0, gx1 = funnelAtStart ? x1 : guideFrom;
+    for (const y of [TOP + .38, TOP + 1.3]) for (const sd of [-1, 1]) {
+      const zs = cz + sd * 2.45;
+      if (funnelAtStart) {
+        box(guideTo - guideFrom, .05, .04, inox, (guideFrom + guideTo) / 2, y, zs);
+        rod([guideTo, y, zs], [x1, y, cz + sd * .68], .025, inox);
+      } else {
+        rod([x0, y, cz + sd * .68], [guideFrom, y, zs], .025, inox);
+        box(guideTo - guideFrom, .05, .04, inox, (guideFrom + guideTo) / 2, y, zs);
+      }
+      for (let x = Math.min(guideFrom, guideTo) + .3; x < Math.max(guideFrom, guideTo); x += 1.8) {
+        box(.05, 1.42, .05, inox, x, TOP + .63, cz + sd * 2.62);
+        box(.05, .05, .2, inox, x, y, cz + sd * 2.53);
+      }
+    }
+    return { cx, W };
+  }
+  // infeed: guides from x0 to fx, funnel to the line; outfeed: divider from the line, guides to the end stop
+  table(IN.x0, IN.x1, CZI, tIn, IN.x0, IN.fx + .3, true);
+  box(.06, .55, 5.0, inox, IN.x0 + .03, TOP + .3, CZI);
+  gearmotor(stat, IN.x0 + .2, CZI - 3.1, Math.PI);
+  table(OUT.x0, OUT.x1, CZO, tOut, OUT.ex0 - .3, OUT.x1, false);
+  box(.08, .6, 5.0, inox, OUT.x1 - .04, TOP + .32, CZO);
+  box(.04, .3, 5.0, rubber, OUT.x1 - .1, TOP + .32, CZO);
+  gearmotor(stat, OUT.x1 - .2, CZO + 3.1, 0);
+
+  // pallets
+  function palletWood(p) {
+    for (const z of [-2.1, 0, 2.1]) box(6.0, .1, .5, wood, 0, .05, z, p);
+    for (const x of [-2.6, 0, 2.6]) for (const z of [-2.1, 0, 2.1]) box(.5, .24, .5, wood, x, .22, z, p);
+    for (const x of [-2.6, 0, 2.6]) box(.5, .08, 5.0, wood, x, .38, 0, p);
+    for (let i = 0; i < 7; i++) box(.62, .07, 5.0, wood, -2.69 + i * .897, .455, 0, p);
+    box(5.6, .02, 4.6, card, 0, .51, 0, p);
+  }
+  function pallet() {
+    const g = new T.Group(), body = new T.Group();
+    palletWood(body); g.add(body); mergeInto(body, g);
+    const sheet = new T.Mesh(boxG(5.6, .03, 4.6), card); sheet.position.y = L2Y - .025; sheet.castShadow = sheet.receiveShadow = true; g.add(sheet);
+    scene.add(g);
+    return { g, sheet };
+  }
+  const palIn = pallet(), palOut = pallet();
+  // pallet stations: roller conveyors under the pallets, in and out through the light curtain
+  function palletStation(px, cz, sd) {
+    for (let i = 0; i < 9; i++) cylZ(.12, 5.4, brushed, px - 2.8 + i * .7, .14, cz + sd * 2.6, stat, 14);
+    for (const x of [px - 3.25, px + 3.25]) box(.12, .26, 11.0, alu, x, .13, cz + sd * 2.6);
+  }
+  palletStation(IN.px, CZI, -1);
+  palletStation(OUT.px, CZO, 1);
+
+  // fences with mesh panels and light curtains
+  const meshTex = canvasTex(64, 64, (g) => {
+    g.clearRect(0, 0, 64, 64); g.fillStyle = '#2b2f34';
+    g.fillRect(0, 0, 64, 5); g.fillRect(0, 0, 5, 64);
+  }, false);
+  const fenceMat = M(0xffffff, { map: meshTex, alphaTest: .5, transparent: false, side: T.DoubleSide, roughness: .6, metalness: .4 });
+  function fence(x0, z0, x1, z1, h = 2.6) {
+    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 2.4)), ry = Math.atan2(-(z1 - z0), x1 - x0);
+    for (let i = 0; i <= n; i++) { const t = i / n; box(.12, h + .1, .12, safety, lerp(x0, x1, t), (h + .1) / 2, lerp(z0, z1, t)); box(.3, .03, .3, safety, lerp(x0, x1, t), .015, lerp(z0, z1, t)); }
+    for (let i = 0; i < n; i++) {
+      const t = (i + .5) / n, w = len / n - .14;
+      const g = new T.PlaneGeometry(w, h - .3);
+      const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / .3, uv.getY(k) * (h - .3) / .3);
+      const m = add(g, fenceMat, lerp(x0, x1, t), h / 2 + .05, lerp(z0, z1, t), stat, false); m.rotation.y = ry;
+      for (const y of [.2, h]) { const r = box(w, .05, .05, safety, lerp(x0, x1, t), y, lerp(z0, z1, t)); r.rotation.y = ry; }
+    }
+  }
+  function curtain(x, z) {
+    box(.16, 2.3, .16, safety, x, 1.15, z);
+    box(.06, 1.9, .05, plastic, x, 1.2, z + (z < 0 ? .09 : -.09));
+    box(.08, .08, .08, LED, x, 2.36, z);
+  }
+  // infeed cell
+  fence(-32.6, .9, -23.6, .9); fence(-32.6, .9, -32.6, -9.8);
+  fence(-32.6, -9.8, -31.1, -9.8); fence(-24.1, -9.8, -23.6, -9.8);
+  fence(-23.6, .9, -23.6, -2.3); fence(-23.6, -8.1, -23.6, -9.8);
+  curtain(-31.1, -9.8); curtain(-24.1, -9.8);
+  // outfeed cell
+  fence(23.6, -.9, 33.6, -.9); fence(33.6, -.9, 33.6, 9.8);
+  fence(33.6, 9.8, 32.9, 9.8); fence(26.3, 9.8, 23.6, 9.8);
+  fence(23.6, -.9, 23.6, 2.3); fence(23.6, 8.1, 23.6, 9.8);
+  curtain(32.9, 9.8); curtain(26.3, 9.8);
+  cabinet(stat, 1.8, 2.6, .7, -29.0, 2.0, 0); stackLight(stat, -28.3, 2.74, 2.0);
+  cabinet(stat, 1.8, 2.6, .7, 30.0, -2.0, Math.PI); stackLight(stat, 29.3, 2.74, -2.0);
+
+  // 4-axis palletising robot with a 4-tulip pneumatic gripper
+  function robot(bx, bz) {
+    cyl(.95, .14, plastic, bx, .07, bz, stat, 32);
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; cyl(.06, .05, inox, bx + Math.cos(a) * .82, .16, bz + Math.sin(a) * .82, stat, 8); }
+    cyl(.85, .7, robotM, bx, .5, bz, stat, 36);
+    box(.5, .5, .25, cabM, bx - .3, .45, bz + .85);
+    const turret = new T.Group(); turret.position.set(bx, 0, bz); scene.add(turret);
+    cyl(.75, .45, jointM, 0, 1.08, 0, turret, 36);
+    box(1.0, 1.5, 1.2, robotM, .15, 2.0, 0, turret);
+    cylZ(.42, 1.36, jointM, .35, 2.6, 0, turret, 28);
+    cylZ(.3, .45, motorM, .35, 2.6, .9, turret, 20);
+    cylZ(.3, .45, motorM, .35, 2.6, -.9, turret, 20);
+    box(.6, .5, .4, robotM, -.55, 1.9, 0, turret);
+    const seg = (w, d, mat) => { const m = new T.Mesh(boxG(w, 1, d), mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
+    const upper = seg(.55, .5, robotM), fore = seg(.48, .42, robotM), par1 = seg(.12, .12, jointM), par2 = seg(.1, .1, jointM), spring = seg(.2, .2, inox);
+    const jE = new T.Mesh(cylG(.34, .7, 24), jointM); jE.castShadow = true; scene.add(jE);
+    const jW = new T.Mesh(cylG(.24, .55, 20), jointM); jW.castShadow = true; scene.add(jW);
+    const flange = new T.Group(); scene.add(flange);
+    cyl(.22, .35, jointM, 0, -.18, 0, flange, 20);
+    cyl(.3, .08, inox, 0, -.4, 0, flange, 24);
+    // tool (keeps its world orientation: the row of tulips stays across the table)
+    const tool = new T.Group(); scene.add(tool);
+    cyl(.14, HT - .45, inox, 0, .45 + (HT - .45) / 2, 0, tool, 16);
+    box(.5, .3, 4.9, alu, 0, .25, 0, tool);
+    box(.55, .34, .7, motorM, .05, .58, 0, tool);
+    for (let i = 0; i < 6; i++) box(.1, .12, .08, M(0x2f7fd0), .05, .79, -.25 + i * .1, tool);
+    const bells = [];
+    for (let l = 0; l < 4; l++) {
+      const z = (l - 1.5) * D;
+      cyl(.15, .42, inox, 0, -.12, z, tool, 16);
+      const b = add(new T.CylinderGeometry(.27, .22, .36, 20, 1, true), rubberDS, 0, -.5, z, tool);
+      bells.push(b);
+      tube([[.05, .79, -.25 + l * .1], [.25, .6, (z - .1) * .6], [.22, .1, z]], .022, tubeBlue, tool);
+    }
+    const sideV = new T.Vector3(), up = new T.Vector3(), zz = new T.Vector3(), basis = new T.Matrix4();
+    function place(m, a, b) {
+      up.subVectors(b, a); const L = up.length(); up.divideScalar(L);
+      zz.crossVectors(sideV, up).normalize();
+      basis.makeBasis(sideV, up, zz);
+      m.quaternion.setFromRotationMatrix(basis);
+      m.position.addVectors(a, b).multiplyScalar(.5);
+      m.scale.set(1, L, 1);
+    }
+    const L1 = 4.6, L2 = 4.8, R0 = .35, Y0 = 2.6;
+    const S = new T.Vector3(), E = new T.Vector3(), Wp = new T.Vector3(), hv = new T.Vector3(), tA = new T.Vector3(), tB = new T.Vector3();
+    return function pose(hx, hy, hz, closed) {
+      const wy = hy + HT, dx = hx - bx, dz = hz - bz, rho = Math.hypot(dx, dz);
+      hv.set(dx / rho, 0, dz / rho);
+      sideV.set(-hv.z, 0, hv.x);
+      turret.rotation.y = Math.atan2(-dz, dx);
+      const sr = R0, sy = Y0, wr = rho, dr = wr - sr, dyy = wy - sy, d = Math.min(L1 + L2 - .001, Math.hypot(dr, dyy));
+      const a = Math.atan2(dyy, dr), b = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+      const er = sr + L1 * Math.cos(a + b), ey = sy + L1 * Math.sin(a + b);
+      S.set(bx + hv.x * sr, sy, bz + hv.z * sr);
+      E.set(bx + hv.x * er, ey, bz + hv.z * er);
+      Wp.set(hx, wy, hz);
+      place(upper, S, E); place(fore, E, Wp);
+      tA.copy(S).addScaledVector(hv, -.5); tB.copy(E).addScaledVector(hv, -.5); place(par1, tA, tB);
+      tA.copy(E).y += .45; tB.copy(Wp).y += .45; place(par2, tA, tB);
+      tA.set(bx - hv.x * .55, 1.9, bz - hv.z * .55); tB.copy(S).lerp(E, .3); place(spring, tA, tB);
+      jE.position.copy(E); jE.quaternion.setFromUnitVectors(UP, sideV);
+      jW.position.copy(Wp); jW.quaternion.setFromUnitVectors(UP, sideV);
+      flange.position.copy(Wp); flange.rotation.y = turret.rotation.y;
+      tool.position.set(hx, hy, hz);
+      const sc = closed ? .86 : 1;
+      for (const bl of bells) bl.scale.set(sc, 1, sc);
+    };
+  }
+  const robotIn = robot(IN.robot[0], IN.robot[1]);
+  const robotOut = robot(OUT.robot[0], OUT.robot[1]);
+
+  /* label texture */
+  const lc = document.createElement('canvas');
+  lc.width = 1024; lc.height = 200;
+  const ltex = new T.CanvasTexture(lc);
+  ltex.anisotropy = maxAniso;
+  ltex.encoding = T.sRGBEncoding;
+  function drawLabel() {
+    const c = lc.getContext('2d');
+    c.fillStyle = '#efe7d6'; c.fillRect(0, 0, 1024, 200);
+    c.fillStyle = '#6d0f22'; c.fillRect(0, 0, 1024, 14); c.fillRect(0, 186, 1024, 14);
+    c.fillStyle = '#b08d57'; c.fillRect(0, 20, 1024, 3); c.fillRect(0, 177, 1024, 3);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const x of [256, 768]) {
+      c.fillStyle = '#24160f'; c.font = '500 56px Geist, sans-serif'; c.fillText('THOMAS BRAULT', x, 88);
+      c.fillStyle = '#6d0f22'; c.font = '400 28px Geist, sans-serif'; c.fillText('Dessinateur industriel', x, 140);
+    }
+    ltex.needsUpdate = true;
+  }
+  drawLabel();
+  if (document.fonts) document.fonts.ready.then(drawLabel);
+
+  /* bottles: drawn with instancing, four draw calls for all of them */
+  // Bordeaux-style wine bottle: straight body, short high shoulder, long neck. Same height and finish as before,
+  // so the filler nozzles, capper, labeller and grippers still fit.
+  const prof = [[0, .1], [.22, .04], [.36, 0], [.41, .03], [.43, .1], [.43, 1.28], [.41, 1.39], [.35, 1.49], [.26, 1.57], [.2, 1.65], [.19, 1.74], [.19, 1.97], [.22, 1.99], [.22, 2.06], [.2, 2.08], [.2, 2.15], [.17, 2.15]]
+    .map(p => new T.Vector2(p[0], p[1]));
+  const bottleGeo = new T.LatheGeometry(prof, 28);
+  // wine follows the inside of the glass up into the neck (scaled in height while filling)
+  const liqGeo = new T.LatheGeometry([[0, .1], [.39, .1], [.39, 1.27], [.37, 1.37], [.31, 1.46], [.22, 1.55], [.16, 1.63], [.16, 1.76], [0, 1.76]].map(p => new T.Vector2(p[0], p[1])), 24);
+  const SEG = 48, FILL_MAX = .95, CAP_Y = 2.24;
+  const labGeo = new T.CylinderGeometry(.445, .445, .7, SEG, 1, true);
+  const glassMat = lin(new T.MeshPhysicalMaterial({ color: 0x6f8c6a, transparent: true, opacity: .32, roughness: .05, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: .8, depthWrite: false, side: T.DoubleSide }));
+  const liqMat = M(0x58091b, { roughness: .06, metalness: 0, transparent: true, opacity: .97, emissive: 0x12010a });   // deep red wine
+  const labMat = M(0xffffff, { map: ltex, roughness: .55, side: T.DoubleSide });
+  function mkInst(g, m, n, ro) {
+    const im = new T.InstancedMesh(g, m, n);
+    im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; im.renderOrder = ro; im.count = 0;
+    scene.add(im);
+    return im;
+  }
+  const MAXB = 200;
+  const iGlass = mkInst(bottleGeo, glassMat, MAXB, 2), iLiq = mkInst(liqGeo, liqMat, MAXB, 1), iCap = mkInst(capGeo, capMat, MAXB, 0), iLab = mkInst(labGeo, labMat, MAXB, 0);
+  iGlass.castShadow = false;
+  const partGeo = new T.CylinderGeometry(.445, .445, .7, SEG, 1, true);
+  const partLab = new T.Mesh(partGeo, labMat); partLab.castShadow = true; scene.add(partLab);
+  let cG = 0, cL = 0, cC = 0, cB = 0;
+  const mtx = new T.Matrix4(), qq = new T.Quaternion(), eul = new T.Euler(), vp = new T.Vector3(), vs = new T.Vector3();
+  function put(im, i, x, y, z, rx, ry, sy) {
+    if (i >= MAXB) return;
+    eul.set(rx, ry, 0); qq.setFromEuler(eul); vp.set(x, y, z); vs.set(1, sy, 1);
+    mtx.compose(vp, qq, vs); im.setMatrixAt(i, mtx);
+  }
+  // cap: null, or [lift, tilt, spin]; label: 0 none, 1 full
+  function bottle(x, y, z, ry, fill, cap, label) {
+    put(iGlass, cG++, x, y, z, 0, ry, 1);
+    if (fill > .002) put(iLiq, cL++, x, y + .05, z, 0, ry, Math.max(.001, fill * FILL_MAX));
+    if (cap) put(iCap, cC++, x, y + CAP_Y + cap[0], z, cap[1], cap[2], 1);
+    if (label) put(iLab, cB++, x, y + .85, z, 0, ry, 1);
+  }
+  const FULLCAP = [0, 0, 0];
+
+  /* ---------- the whole line is a pure function of time: bottle n sits at s = V·t − n·P ---------- */
+  let t = 400 * TC;
+  const tStart = t;
+  const cnt = $('cnt');
+  const exited = tt => Math.floor((V * tt - LEN) / P);
+  const bez = (a, b, c, d, u) => { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d; };
+  const Q = { x: 0, z: 0, dx: 1, dz: 0 };
+  // infeed timing
+  const tPlace = r => (r - 2) * ROWT - TC;                  // row r released on the infeed table
+  const dep = n => (n - 1) * TC;                            // bottle n leaves its lane into the funnel
+  const IN_CYC = 6.15, IN_GRIP = 2.5;                       // robot cycle before the release, grip moment in it
+  // outfeed timing
+  const te = n => (LEN + n * P) / V, ta = n => te(n) + TC;  // leaves the line, reaches its lane
+  const pick = r => ta(4 * r + 3) + 2 * ROWT;               // row r lifted off the outfeed table
+  const REL = 3.55;                                          // release on the pallet, after the lift
+  const palletSlot = (idx, px) => [px + (2 - (idx % 5)) * D];
+  const HQ = { x: 0, y: 0, closed: false };
+
+  function inRobot(tt) {
+    const r = Math.floor((tt + TC + IN_CYC) / ROWT) + 2;
+    const cs = tPlace(r) - IN_CYC, u = tt - cs, idx = mod(r, 10);
+    const px = IN.px + (2 - idx % 5) * D, by = idx < 5 ? L2Y : L1Y;
+    let x = IN.xp, y = HC;
+    if (u < 1.6) x = lerp(IN.xp, px, ease(u / 1.6));
+    else if (u < 2.3) { x = px; y = lerp(HC, by + HOFF, ease((u - 1.6) / .7)); }
+    else if (u < 2.7) { x = px; y = by + HOFF; }
+    else if (u < 3.4) { x = px; y = lerp(by + HOFF, HC, ease((u - 2.7) / .7)); }
+    else if (u < 5.2) x = lerp(px, IN.xp, ease((u - 3.4) / 1.8));
+    else if (u < 5.8) y = lerp(HC, TOP + HOFF, ease((u - 5.2) / .6));
+    else if (u < 6.15) y = TOP + HOFF;
+    else if (u < 6.65) y = lerp(TOP + HOFF, HC, ease((u - 6.15) / .5));
+    HQ.x = x; HQ.y = y; HQ.closed = u > 2.35 && u < 6.0; HQ.r = r; HQ.u = u;
+    return HQ;
+  }
+  function outRobot(tt) {
+    const k0 = LEN / V + 12 * TC - 1.1;
+    const r = Math.floor((tt - k0) / ROWT);
+    const co = pick(r) - 1.1, u = tt - co, idx = mod(r, 10);
+    const px = OUT.px + (2 - idx % 5) * D, by = idx < 5 ? L1Y : L2Y, HH = TOP + HOFF + .6;
+    let x = OUT.ex, y = HH;
+    if (u < .7) y = lerp(HH, TOP + HOFF, ease(u / .7));
+    else if (u < 1.1) y = TOP + HOFF;
+    else if (u < 1.8) y = lerp(TOP + HOFF, HC, ease((u - 1.1) / .7));
+    else if (u < 3.6) { y = HC; x = lerp(OUT.ex, px, ease((u - 1.8) / 1.8)); }
+    else if (u < 4.3) { x = px; y = lerp(HC, by + HOFF, ease((u - 3.6) / .7)); }
+    else if (u < 4.65) { x = px; y = by + HOFF; }
+    else if (u < 5.35) { x = px; y = lerp(by + HOFF, HC, ease((u - 4.65) / .7)); }
+    else if (u < 6.95) { y = HC; x = lerp(px, OUT.ex, ease((u - 5.35) / 1.6)); }
+    else if (u < 7.55) y = lerp(HC, HH, ease((u - 6.95) / .6));
+    HQ.x = x; HQ.y = y; HQ.closed = u > .8 && u < 4.5; HQ.r = r; HQ.u = u;
+    return HQ;
+  }
+
+  function stepLine(dt) {
+    t += dt;
+    const vt = V * t;
+    cG = cL = cC = cB = 0;
+    partLab.visible = false;
+    btex.offset.x = -frac(vt / SLAT / 64) * 64;
+    tIn.offset.x = -frac(VT * t / .5 / 64) * 64;
+    tOut.offset.x = -frac(VT * t / .5 / 64) * 64;
+
+    // filler cycle: one carriage cycle every two bottles
+    const tf = t - Fs / V, c = Math.floor(tf / (2 * TC)), tau = tf - c * 2 * TC, u = tau / (2 * TC), nA = 2 * c;
+    const d = u < .7 ? V * tau : lerp(V * .7 * 2 * TC, 0, ease((u - .7) / .3));
+    const nz = u < .1 ? ease(u / .1) : u < .55 ? 1 : u < .68 ? 1 - ease((u - .55) / .13) : 0;
+    const fillNow = clamp((u - .1) / .45);
+    fCar.position.x = (Fs - Fc) + d;
+    fBar.position.y = -.55 * nz;
+    chainUpdate((Fs - Fc) + d - P / 2);
+    const streaming = u > .11 && u < .55;
+    streams.forEach((m, i) => {
+      m.visible = streaming;
+      if (streaming) {
+        const tip = 3.45 - .55 * nz, surf = TOP + .05 + 1.5 * FILL_MAX * fillNow;
+        m.position.set((Fs - Fc) + d - i * P, tip, 0);
+        m.scale.y = Math.max(.01, tip - surf);
+      }
+    });
+
+    // bottles on the line
+    const sw0 = Cc + WHEELS[0] - .4, sw1 = Cc + WHEELS[2] + .4;
+    const nLo = Math.ceil((vt - LEN) / P), nHi = Math.floor(vt / P);
+    for (let n = nLo; n <= nHi; n++) {
+      const s = vt - n * P;
+      at(s, Q);
+      const fill = n < nA ? 1 : n <= nA + 1 ? fillNow : 0;
+      let cap = null;
+      if (s >= Cs1) {
+        const loose = s < sw0 ? .1 * (1 - clamp((s - Cs1) / (sw0 - Cs1)) * .5) : s < sw1 ? .05 * (1 - (s - sw0) / (sw1 - sw0)) : 0;
+        cap = [loose, s < sw0 ? .18 * (1 - clamp((s - Cs1) / 1.2)) : 0, s > sw0 ? Math.min(s, sw1) * 7 : 0];
+      }
+      const lp = clamp((s - Ls) / LW), ry = -Math.PI * 2 * lp;
+      bottle(Q.x, TOP, Q.z, ry, fill, cap, lp >= 1 ? 1 : 0);
+      if (lp > 0 && lp < 1) {
+        partLab.visible = true;
+        partGeo.setDrawRange(0, Math.round(lp * SEG) * 6);
+        partLab.position.set(Q.x, TOP + .85, Q.z); partLab.rotation.y = ry;
+      }
+    }
+    // caps waiting in the chute slide down after each pick
+    const ph = frac((vt - Cs1) / P), slide = easeOut(clamp(ph / .4));
+    for (let i = 0; i < 4; i++) {
+      const dd = i * CHUTE_SP + CHUTE_SP * (1 - slide);
+      if (dd > chLen - .25) continue;
+      put(iCap, cC++, chB.x - chDir.x * dd, chB.y - chDir.y * dd, chB.z - chDir.z * dd, 0, 0, 1);
+    }
+
+    /* infeed: pallet -> robot -> table -> funnel -> line */
+    const nm = Math.floor(t / TC) + 1;                     // the bottle in the funnel right now
+    { const p = 1 - (nm * TC - t) / TC, l = mod(nm, 4), zl = laneZ(CZI, l);
+      bottle(bez(IN.fx, IN.fx + 1.2, -17.3, -16, p), TOP, bez(zl, zl, CZI, CZI, p), 0, 0, null, 0); }
+    const H = inRobot(t);
+    const rPlaced = H.u >= IN_CYC ? H.r : H.r - 1;          // last row already on the table
+    for (let n = nm + 1; n <= 4 * rPlaced + 3; n++) {
+      const r = Math.floor(n / 4), l = mod(n, 4);
+      let ahead = 0;
+      for (let k = 1; k <= 4; k++) { const m = n - 4 * k; ahead += t < dep(m) ? 1 : 1 - clamp((t - dep(m)) / (D / VT)); }
+      const x = Math.min(IN.fx - D * ahead, IN.xp + VT * (t - tPlace(r)));
+      bottle(x, TOP, laneZ(CZI, l), 0, 0, null, 0);
+    }
+    robotIn(H.x, H.y, CZI, H.closed);
+    const carrying = H.u >= IN_GRIP && H.u < IN_CYC;
+    if (carrying) for (let l = 0; l < 4; l++) bottle(H.x, H.y - HOFF, laneZ(CZI, l), 0, 0, null, 0);
+    // infeed pallet: rows not yet gripped; empty pallet leaves, full one comes in
+    {
+      const rN = H.u < IN_GRIP ? H.r : H.r + 1;              // next row to grip
+      let off = 0, showRows = true, cyc = Math.floor(rN / 10);
+      if (mod(rN, 10) === 0) {
+        const G = tPlace(rN - 1) - IN_CYC + IN_GRIP;        // moment the last row was gripped
+        const e = t - G;
+        if (e < 3) { off = -9 * ease(clamp((e - .5) / 2.5)); showRows = false; }
+        else if (e < 5.5) off = -9 * (1 - ease((e - 3) / 2.5));
+      }
+      palIn.g.position.set(IN.px, 0, CZI + off);
+      let l2 = false;
+      if (showRows) for (let r = rN; r <= cyc * 10 + 9; r++) {
+        const idx = mod(r, 10), x = IN.px + (2 - idx % 5) * D, by = idx < 5 ? L2Y : L1Y;
+        if (idx < 5) l2 = true;
+        for (let l = 0; l < 4; l++) bottle(x, by, laneZ(CZI, l) + off, 0, 0, null, 0);
+      }
+      palIn.sheet.visible = l2;
+    }
+
+    /* outfeed: line -> divider -> table -> robot -> pallet */
+    const O = outRobot(t);
+    const nTop = Math.floor((vt - LEN) / P);                // last bottle that left the line
+    for (let n = nTop; n > nTop - 40; n--) {
+      const r = Math.floor(n / 4), l = mod(n, 4), zl = laneZ(CZO, l);
+      const pr = pick(r);
+      if (t >= pr - .1) { if (r < O.r - 1) break; continue; }
+      if (t < ta(n)) {
+        const p = (t - te(n)) / TC;
+        bottle(bez(18, 19.3, OUT.ex0 - 1.2, OUT.ex0, p), TOP, bez(CZO, CZO, zl, zl, p), 0, 1, FULLCAP, 1);
+        continue;
+      }
+      let ahead = 0;
+      for (let k = 1; k <= 4; k++) { const pk2 = pick(r - k); ahead += t < pk2 ? 1 : 1 - clamp((t - pk2) / (D / VT)); }
+      const x = Math.min(OUT.ex0 + VT * (t - ta(n)), OUT.ex - D * ahead);
+      bottle(x, TOP, zl, 0, 1, FULLCAP, 1);
+    }
+    robotOut(O.x, O.y, CZO, O.closed);
+    if (O.u >= 1.0 && O.u < 4.65) for (let l = 0; l < 4; l++) bottle(O.x, O.y - HOFF, laneZ(CZO, l), 0, 1, FULLCAP, 1);
+    {
+      const rLast = O.u >= 4.65 ? O.r : O.r - 1;            // last row on the pallet
+      let off = 0, first = Math.floor(rLast / 10) * 10, last = rLast;
+      if (mod(rLast, 10) === 9) {
+        const Hh = pick(rLast) + REL, e = t - Hh;
+        if (e > .8 && e < 3.3) off = 9 * ease((e - .8) / 2.5);
+        else if (e >= 3.3) { last = first - 1; off = e < 6.3 ? 9 * (1 - ease(clamp((e - 3.8) / 2.5))) : 0; }
+      }
+      palOut.g.position.set(OUT.px, 0, CZO + off);
+      palOut.sheet.visible = last - first >= 4;
+      for (let r = first; r <= last; r++) {
+        const idx = mod(r, 10), x = OUT.px + (2 - idx % 5) * D, by = idx < 5 ? L1Y : L2Y;
+        for (let l = 0; l < 4; l++) bottle(x, by, laneZ(CZO, l) + off, 0, 1, FULLCAP, 1);
+      }
+    }
+
+    for (const [im, n] of [[iGlass, cG], [iLiq, cL], [iCap, cC], [iLab, cB]]) { im.count = Math.min(n, MAXB); im.instanceMatrix.needsUpdate = true; }
+    for (const [g, sd] of discs) g.rotation.y += dt * 9 * sd;
+    gripTex.offset.x -= V * dt / .14;
+    wrapTex.offset.x -= dt * 10;
+    webTex.offset.x -= dt * 1.4;
+    reelA.rotation.y -= dt * 1.6; reelB.rotation.y -= dt * 2.8;
+    const made = exited(t) - exited(tStart);
+    roll.scale.x = roll.scale.z = .72 + .28 * (1 - (made % 60) / 60);
+  }
+
+  /* merge every static part: hundreds of meshes become a few dozen draw calls */
+  mergeInto(stat, scene);
+  // everything built so far is line 1
+  const L1 = new T.Group();
+  for (const o of scene.children.slice()) if (o !== floor && !o.isLight) L1.add(o);
+  scene.add(L1);
+
+  /* =====================================================================================
+     LINE 2: raw frozen croissants. Operator loads dough, sheeter, triangle cutter, curler,
+     spiral freezer, incline elevator, multihead weigher on a VFFS bagger, manual case packing
+     ===================================================================================== */
+  const L2 = new T.Group(); L2.visible = false; scene.add(L2);
+  // line 2 is turned half a turn about the plant centre: the camera orbits 180° to face it
+  L2.rotation.y = Math.PI; L2.position.set(2 * Story.PLANT.cx, 0, 2 * Story.PLANT.cz); L2.updateMatrixWorld(true);
+  stat = new T.Group(); L2.add(stat);
+  const V2 = 1.0, P2 = 1.3, VB = 1.0, VIN = .6, TW1 = 4.0, TW = 3.0;
+  const ZL = -4, XCUT = -16.5, XSHEET = -25, XIN0 = -31.2, XW1 = -29.2;
+  const WX = 21.2, WZ = -4, DY = 4.2;                       // weigher / bagger
+  const HR = 3, HTURN = 5, HRISE = 3.5, HC2 = [6, -1];       // spiral freezer
+  const FX0 = .6, FX1 = 11.4, FZ0 = -6.4, FZ1 = 4.4, FHH = 5.8;
+  const CX = 28.95, CZ = 4.35;                                // carton on the packing table
+  {
+    const X0 = -34.2, X1 = 35.2, Z0 = -10.8, Z1 = 11, w = .16;
+    for (const [x, z, sx, sz] of [[(X0 + X1) / 2, Z0, X1 - X0 + w, w], [(X0 + X1) / 2, Z1, X1 - X0 + w, w], [X0, (Z0 + Z1) / 2, w, Z1 - Z0], [X1, (Z0 + Z1) / 2, w, Z1 - Z0]]) {
+      const m = new T.Mesh(new T.PlaneGeometry(sx, sz), safety);
+      m.rotation.x = -Math.PI / 2; m.position.set(x, .006, z); m.receiveShadow = true; stat.add(m);
+    }
+  }
+
+  const coatM = M(0xeef1f4, { roughness: .85 }), skinM = M(0xc8a189, { roughness: .7 }), gloveM = M(0x3f7fe0, { roughness: .45 }), pantsM = M(0x2a2f36, { roughness: .8 }), bootM = M(0xe8ebee, { roughness: .45 });
+  function person(x, z) {
+    const root = new T.Group(); root.position.set(x, 0, z); L2.add(root);
+    for (const sx of [-.11, .11]) { cyl(.075, .62, pantsM, sx, .43, 0, root, 12); add(boxG(.15, .12, .3), bootM, sx, .06, .04, root); }
+    add(new T.CylinderGeometry(.2, .27, .5, 18), coatM, 0, .92, 0, root);
+    const torso = new T.Group(); torso.position.y = 1.12; root.add(torso);
+    add(new T.CylinderGeometry(.25, .21, .62, 18), coatM, 0, .31, 0, torso).scale.z = .66;
+    add(new T.SphereGeometry(.25, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), coatM, 0, .6, 0, torso).scale.set(1, .35, .66);
+    cyl(.06, .12, skinM, 0, .7, 0, torso, 10);
+    add(new T.SphereGeometry(.13, 20, 14), skinM, 0, .86, .01, torso).scale.set(.9, 1.08, 1);
+    add(new T.SphereGeometry(.142, 20, 10, 0, Math.PI * 2, 0, Math.PI * .55), coatM, 0, .88, -.01, torso);
+    const arms = [];
+    for (const sd of [-1, 1]) {
+      const sh = new T.Group(); sh.position.set(sd * .28, .56, 0); torso.add(sh);
+      cyl(.06, .32, coatM, 0, -.16, 0, sh, 12);
+      const el = new T.Group(); el.position.y = -.32; sh.add(el);
+      cyl(.05, .28, coatM, 0, -.14, 0, el, 12);
+      const hand = add(new T.SphereGeometry(.055, 12, 8), gloveM, 0, -.31, 0, el);
+      hand.scale.set(.8, 1.2, 1);
+      arms.push({ sh, el, hand });
+    }
+    return { root, torso, arms };
+  }
+  const hv1 = new T.Vector3(), hv2 = new T.Vector3();
+  function posePerson(P, yaw, lean, raise, bend, spread = .1) {
+    P.root.rotation.y = yaw; P.torso.rotation.x = lean;
+    P.arms.forEach((a, i) => { a.sh.rotation.x = -raise; a.sh.rotation.z = (i ? -1 : 1) * spread; a.el.rotation.x = -bend; });
+    P.root.updateMatrixWorld(true);
+    P.arms[0].hand.getWorldPosition(hv1); P.arms[1].hand.getWorldPosition(hv2);
+    return L2.worldToLocal(hv1.add(hv2).multiplyScalar(.5));
+  }
+  const beltTex = () => canvasTex(64, 64, g => {
+    g.fillStyle = '#d9dee3'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#b7bec6'; g.fillRect(0, 0, 3, 64);
+    g.fillStyle = '#eceff2'; g.fillRect(3, 0, 2, 64);
+    g.fillStyle = '#c8ced4'; for (let y = 6; y < 64; y += 12) g.fillRect(24, y, 14, 2);
+  });
+  const tV2 = beltTex(), tVB = beltTex(), tVIN = beltTex();
+  const mV2 = M(0xffffff, { map: tV2, roughness: .6, side: T.DoubleSide }), mVB = M(0xffffff, { map: tVB, roughness: .6 }), mVIN = M(0xffffff, { map: tVIN, roughness: .6 });
+  const doughTex = canvasTex(128, 128, (g, w, h) => {
+    let sd = 3; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    g.fillStyle = '#e4c487'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1600; i++) { g.fillStyle = rnd() < .55 ? 'rgba(255,250,236,.55)' : 'rgba(176,132,70,.22)'; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1); }
+    g.fillStyle = 'rgba(160,118,60,.16)'; for (let y = 0; y < h; y += 11) g.fillRect(0, y, w, 1);
+  });
+  const doughM = M(0xffffff, { map: doughTex, roughness: .8 });
+  const rawM = M(0xe2bd7a, { roughness: .62 }), frozM = M(0xf1e5cc, { roughness: .95 });
+  const whiteP = M(0xeef0f2, { roughness: .5 }), seamP = M(0xb9bfc5, { roughness: .6 });
+
+  // straight belt between two points on its top surface (works for inclines)
+  function belt3(A, B, w, mat, legs = true) {
+    const a = new T.Vector3(...A), b = new T.Vector3(...B), d = b.clone().sub(a), L = d.length();
+    const g = new T.Group(); g.position.copy(a).add(b).multiplyScalar(.5);
+    g.rotation.order = 'YZX'; g.rotation.y = Math.atan2(-d.z, d.x); g.rotation.z = Math.asin(d.y / L);
+    stat.add(g);
+    const pg = new T.PlaneGeometry(L, w), uv = pg.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * L / .5);
+    add(pg, mat, 0, -.01, 0, g).rotation.x = -Math.PI / 2;
+    for (const sd of [-1, 1]) { box(L + .1, .3, .07, inox, 0, -.15, sd * (w / 2 + .04), g); box(L, .04, .05, plastic, 0, -.27, sd * (w / 2 + .08), g); }
+    box(L, .05, w - .1, plastic, 0, -.3, 0, g);
+    for (const x of [-L / 2, L / 2]) cylZ(.13, w + .06, brushed, x, -.14, 0, g, 18);
+    if (!legs) return g;
+    const hz = Math.hypot(d.x, d.z), nx = -d.z / hz, nz = d.x / hz, n = Math.max(1, Math.round(L / 2.6));
+    for (let i = 0; i <= n; i++) {
+      const p = a.clone().lerp(b, .08 + .84 * i / n), h = p.y - .3;
+      for (const sd of [-1, 1]) { box(.1, h, .1, inox, p.x + nx * sd * (w / 2 - .1), h / 2, p.z + nz * sd * (w / 2 - .1)); cyl(.12, .05, plastic, p.x + nx * sd * (w / 2 - .1), .025, p.z + nz * sd * (w / 2 - .1), stat, 10); }
+      box(.07, .07, w - .2, inox, p.x, Math.min(.35, h * .3), p.z).rotation.y = Math.atan2(-d.z, d.x);
+    }
+    return g;
+  }
+  const spinZ = [];                                          // rollers turning with the belt (radius, mesh)
+  function rollerZ(x, y, z, r, len, mat, p = L2) { const m = cylZ(r, len, mat, x, y, z, p, 24); m.rotation.order = 'ZXY'; spinZ.push([m, r]); return m; }
+
+  /* 1. dough loading: trolley rack, infeed belt, operator */
+  belt3([XIN0, TOP, ZL], [XSHEET, TOP, ZL], 1.6, mVIN);
+  {
+    const tx = XW1, tz = -7.0;
+    for (const x of [-.75, .75]) for (const z of [-.55, .55]) { box(.06, 2.0, .06, inox, tx + x, 1.12, tz + z); add(new T.TorusGeometry(.08, .03, 6, 12), rubber, tx + x, .1, tz + z).rotation.y = Math.PI / 2; }
+    for (const y of [.35, .8, 1.25, 1.7]) {
+      box(1.6, .03, 1.2, inox, tx, y, tz);
+      if (y < 1.6) for (const x of [-.4, .4]) box(.7, .2, 1.0, doughM, tx + x, y + .115, tz);
+    }
+    rod([tx + .75, 1.9, tz - .55], [tx + .75, 1.9, tz + .55], .03, inox);
+  }
+  const op1 = person(XW1, -5.15);
+
+  /* 2. sheeter: three gauging stations, flour duster */
+  const SHEET_W = 1.9;
+  belt3([XSHEET, TOP, ZL], [XCUT, TOP, ZL], 2.1, mV2);
+  {
+    const pg = new T.PlaneGeometry(XCUT - XSHEET, SHEET_W), uv = pg.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (XCUT - XSHEET));
+    const m = add(pg, doughM, (XSHEET + XCUT) / 2, TOP + .03, ZL, L2); m.rotation.x = -Math.PI / 2; m.castShadow = false;
+  }
+  for (const [i, x] of [XSHEET + .2, XSHEET + 2.0, XSHEET + 3.8].entries()) {
+    for (const sd of [-1, 1]) {
+      box(.7, 1.6, .3, brushed, x, .8 + TOP * .4, ZL + sd * 1.28);
+      add(new T.TorusGeometry(.16, .03, 8, 20), inox, x, 1.9, ZL + sd * 1.45);
+    }
+    rollerZ(x, TOP + .22 - i * .05, ZL, .2, 2.4, brushed);
+    box(.9, .1, 2.6, inox, x, 2.1, ZL);
+    box(.5, .45, .5, motorM, x, 1.7, ZL - 1.65); cylZ(.15, .5, motorM, x, 1.7, ZL - 2.05, stat, 16);
+    panel(1.0, .8, x, 1.75, ZL + 1.43, 0, stat);
+  }
+  {
+    const x = XSHEET + 1.1;
+    box(.7, .55, 2.2, whiteP, x, 2.4, ZL);
+    box(.4, .25, 2.0, inox, x, 2.0, ZL);
+    rollerZ(x, 1.82, ZL, .09, 2.0, plastic);
+    for (const sd of [-1, 1]) box(.08, 1.6, .08, inox, x, 1.4, ZL + sd * 1.15);
+  }
+  gearmotor(stat, XSHEET + 5.5, ZL - 1.6, Math.PI);
+
+  /* 3. rotary triangle cutter */
+  const cutTex = canvasTex(128, 64, (g, w, h) => {
+    g.fillStyle = '#5e666f'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d9dee4'; g.lineWidth = 3; g.beginPath();
+    for (let i = 0; i <= 4; i++) { g.moveTo(i * 32, 0); g.lineTo(i * 32 + 16, h); g.lineTo(i * 32 + 32, 0); }
+    g.stroke(); g.fillStyle = '#d9dee4'; g.fillRect(0, h / 2 - 1, w, 2);
+  });
+  {
+    for (const sd of [-1, 1]) { box(.8, 1.9, .3, cabM, XCUT, .95 + .3, ZL + sd * 1.3); cylZ(.12, .2, plastic, XCUT, 1.7, ZL + sd * 1.5, stat, 16); }
+    rollerZ(XCUT, TOP + .34, ZL, .32, 2.3, M(0xffffff, { map: cutTex, roughness: .35, metalness: .7 }));
+    box(1.1, .12, 2.8, inox, XCUT, 2.3, ZL);
+    cylZ(.22, .55, motorM, XCUT, 2.0, ZL - 1.75, stat, 18);
+    hmiOn(stat, XCUT + 1.2, 2.3, ZL - 1.9, 0, [XCUT + .4, 2.3, ZL - 1.45]);
+  }
+  /* 4. curler: chain-mesh curtain and pressure board turn each triangle into a croissant */
+  belt3([XCUT, TOP, ZL], [-9.4, TOP, ZL], 1.7, mV2);
+  const meshTex2 = canvasTex(32, 32, g => { g.fillStyle = '#3a4048'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#9aa3ad'; g.fillRect(0, 0, 32, 3); g.fillRect(0, 16, 32, 2); });
+  {
+    const x0 = -11.6, x1 = -9.6;
+    for (const x of [x0, x1]) for (const sd of [-1, 1]) box(.1, 1.7, .1, inox, x, TOP + .85, ZL + sd * 1.05);
+    box(x1 - x0 + .2, .08, 2.2, inox, (x0 + x1) / 2, TOP + 1.7, ZL);
+    panel(x1 - x0, .9, (x0 + x1) / 2, TOP + 1.2, ZL + 1.05, 0, stat);
+    const curtain = add(new T.PlaneGeometry(1.0, 1.7), M(0xffffff, { map: meshTex2, roughness: .5, metalness: .6, side: T.DoubleSide }), x0 + .5, TOP + .5, ZL, L2);
+    curtain.rotation.set(0, Math.PI / 2, .35); curtain.scale.y = .55;
+    box(1.0, .05, 1.7, brushed, x1 - .5, TOP + .3, ZL).rotation.z = -.08;
+    for (const sd of [-1, 1]) cyl(.07, .4, motorM, x1 - .5, TOP + .55, ZL + sd * .7, stat, 12);
+  }
+  belt3([-9.4, TOP, ZL], [6, TOP, ZL], 1.5, mV2);
+  cabinet(stat, 2.4, 2.6, .7, -21.5, -7.9, 0); stackLight(stat, -20.6, 2.74, -7.9);
+
+  /* 5. spiral freezer: insulated box, rotating drum, 5-tier self-supporting belt, evaporator fans */
+  function helixStrip(r0, r1, y0, y1, mat, cast = true) {
+    const N = HTURN * 96, pos = [], uv = [], idx = [], LH0 = HTURN * Math.hypot(2 * Math.PI * HR, HRISE / HTURN);
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, a = -Math.PI / 2 + u * HTURN * 2 * Math.PI, y = TOP + HRISE * u;
+      pos.push(HC2[0] + r0 * Math.cos(a), y + y0, HC2[1] + r0 * Math.sin(a), HC2[0] + r1 * Math.cos(a), y + y1, HC2[1] + r1 * Math.sin(a));
+      uv.push(u * LH0 / .5, 0, u * LH0 / .5, 1);
+      if (i < N) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+    }
+    const m = add(geoFrom(pos, uv, idx), mat, 0, 0, 0); m.castShadow = cast; return m;
+  }
+  helixStrip(HR - .65, HR + .65, -.01, -.01, mV2);
+  helixStrip(HR + .68, HR + .68, -.28, .16, inoxDS);
+  helixStrip(HR - .68, HR - .68, -.28, .05, inoxDS);
+  helixStrip(HR - .6, HR + .6, -.3, -.3, plasticDS, false);
+  const drum = new T.Group(); drum.position.set(HC2[0], 0, HC2[1]); L2.add(drum);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; box(.06, 4.8, .06, brushed, Math.cos(a) * 2.28, 3.0, Math.sin(a) * 2.28, drum); }
+  for (const y of [.6, 2.2, 3.8, 5.4]) add(new T.TorusGeometry(2.28, .05, 8, 64), brushed, 0, y, 0, drum).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 4; i++) box(4.5, .1, .1, brushed, 0, 5.4, 0, drum).rotation.y = i * Math.PI / 4;
+  cyl(.3, 5.6, inox, HC2[0], 2.8, HC2[1]);
+  box(.8, .6, .8, motorM, HC2[0], 5.9, HC2[1]);
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + .3, x = HC2[0] + Math.cos(a) * 4.05, z = HC2[1] + Math.sin(a) * 4.05;
+    box(.14, FHH - .2, .14, inox, x, (FHH - .2) / 2, z);
+    for (let tq = 0; tq < HTURN; tq++) {
+      const u = (tq + (a + Math.PI / 2) / (2 * Math.PI)) / HTURN;
+      const y = TOP + HRISE * u - .3;
+      const r = box(.38, .06, .08, inox, HC2[0] + Math.cos(a) * 3.85, y, HC2[1] + Math.sin(a) * 3.85); r.rotation.y = -a;
+    }
+  }
+  // insulated panels (front and roof glazed so the spiral stays visible)
+  const wall = (x0, z0, x1, z1, y0, y1) => {
+    const len = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    box(len, y1 - y0, .2, whiteP, cx, (y0 + y1) / 2, cz).rotation.y = ry;
+    for (let s = 1.2; s < len - .1; s += 1.2) {
+      const t2 = s / len; box(.03, y1 - y0 - .1, .22, seamP, lerp(x0, x1, t2), (y0 + y1) / 2, lerp(z0, z1, t2)).rotation.y = ry;
+    }
+  };
+  wall(FX0, FZ0, FX1, FZ0, 0, FHH);
+  wall(FX0, FZ0, FX0, -4.9, 0, FHH); wall(FX0, -3.1, FX0, FZ1, 0, FHH); wall(FX0, -4.9, FX0, -3.1, 1.95, FHH);
+  wall(FX1, FZ0, FX1, -4.9, 0, FHH); wall(FX1, -3.1, FX1, FZ1, 0, FHH); wall(FX1, -4.9, FX1, -3.1, 0, 4.05); wall(FX1, -4.9, FX1, -3.1, 5.05, FHH);
+  for (const x of [FX0, (FX0 + FX1) / 2, FX1]) box(.16, FHH, .16, inox, x, FHH / 2, FZ1);
+  box(FX1 - FX0, .16, .16, inox, (FX0 + FX1) / 2, FHH, FZ1); box(FX1 - FX0, .3, .22, whiteP, (FX0 + FX1) / 2, .15, FZ1);
+  panel(FX1 - FX0 - .2, FHH - .4, (FX0 + FX1) / 2, FHH / 2 + .1, FZ1, 0, stat);
+  for (let x = FX0; x <= FX1 + .01; x += (FX1 - FX0) / 4) box(.14, .14, FZ1 - FZ0, inox, x, FHH, (FZ0 + FZ1) / 2);
+  box(FX1 - FX0, .14, .14, inox, (FX0 + FX1) / 2, FHH, FZ0);
+  const cold = glow(0xcfe0ff, 1.5);
+  for (let x = FX0 + (FX1 - FX0) / 8; x < FX1; x += (FX1 - FX0) / 4) box(.06, .04, FZ1 - FZ0 - .6, cold, x, FHH - .1, (FZ0 + FZ1) / 2);
+  { const g = new T.PlaneGeometry(FX1 - FX0, FZ1 - FZ0); const m = add(g, poly, (FX0 + FX1) / 2, FHH + .02, (FZ0 + FZ1) / 2, stat, false); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; }
+  // strip curtains at the openings
+  const stripM = M(0xd6e6f2, { transparent: true, opacity: .35, roughness: .2, depthWrite: false, side: T.DoubleSide });
+  for (let z = -4.85; z < -3.1; z += .22) { add(boxG(.02, .9, .2), stripM, FX0 - .02, 1.5, z + .1, stat, false); add(boxG(.02, .9, .2), stripM, FX1 + .02, 4.6, z + .1, stat, false); }
+  // evaporator with fans on the back wall
+  box(7.6, 3.4, .9, whiteP, HC2[0], 3.1, FZ0 + .65);
+  const fans = [];
+  for (const x of [-2.5, 0, 2.5]) {
+    const fx = HC2[0] + x;
+    add(new T.TorusGeometry(.6, .06, 8, 32), plastic, fx, 3.5, FZ0 + 1.12);
+    const f = new T.Group(); f.position.set(fx, 3.5, FZ0 + 1.12); L2.add(f);
+    for (let i = 0; i < 4; i++) box(.5, .12, .02, motorM, Math.cos(i * 1.571) * .28, Math.sin(i * 1.571) * .28, 0, f).rotation.z = i * 1.571;
+    cyl(.1, .1, motorM, 0, 0, 0, f, 12).rotation.x = Math.PI / 2;
+    fans.push(f);
+  }
+  for (let i = 0; i < 12; i++) box(7.4, .02, .05, alu, HC2[0], 1.6 + i * .25, FZ0 + 1.12);
+  // condensing unit outside, piping into the box
+  box(3.4, 1.3, 1.4, cabM, HC2[0], .75, FZ0 - 1.4);
+  for (const x of [-.8, .8]) {
+    add(new T.TorusGeometry(.5, .05, 8, 28), plastic, HC2[0] + x, 1.42, FZ0 - 1.4).rotation.x = Math.PI / 2;
+    const f = new T.Group(); f.position.set(HC2[0] + x, 1.44, FZ0 - 1.4); L2.add(f);
+    for (let i = 0; i < 3; i++) box(.42, .02, .14, motorM, Math.cos(i * 2.09) * .22, 0, Math.sin(i * 2.09) * .22, f).rotation.y = -i * 2.09;
+    fans.push(f);
+  }
+  tube([[HC2[0] + 1.4, 1.2, FZ0 - .7], [HC2[0] + 1.4, 1.9, FZ0 - .3], [HC2[0] + 1.4, 2.4, FZ0 - .12]], .07, brushed);
+  tube([[HC2[0] + 1.8, 1.0, FZ0 - .7], [HC2[0] + 1.8, 1.7, FZ0 - .3], [HC2[0] + 1.8, 2.0, FZ0 - .12]], .05, brushed);
+  cabinet(stat, 1.8, 2.6, .7, 13.6, -7.9, 0); stackLight(stat, 14.3, 2.74, -7.9);
+  hmiOn(stat, FX0 - .1, 2.3, FZ1 + .3, Math.PI / 2 + .3, null);
+
+  /* 6. exit at the top, incline elevator to the weigher */
+  belt3([6, TOP + HRISE, ZL], [12.6, TOP + HRISE, ZL], 1.3, mV2, false);
+  for (const x of [11.9]) for (const sd of [-1, 1]) box(.1, TOP + HRISE - .3, .1, inox, x, (TOP + HRISE - .3) / 2, ZL + sd * .55);
+  const IA = [12.5, TOP + HRISE], IB = [19.7, DY + 3.9];
+  belt3([IA[0], IA[1], ZL], [IB[0], IB[1], ZL], 1.3, mV2);
+  {
+    const d = Math.hypot(IB[0] - IA[0], IB[1] - IA[1]), ang = Math.atan2(IB[1] - IA[1], IB[0] - IA[0]);
+    for (let s = .5; s < d; s += .9) { const x = IA[0] + Math.cos(ang) * s, y = IA[1] + Math.sin(ang) * s; for (const sd of [-1, 1]) box(.04, .32, .04, inox, x, y + .2, ZL + sd * .7); }
+    for (const sd of [-1, 1]) rod([IA[0], IA[1] + .35, ZL + sd * .7], [IB[0], IB[1] + .35, ZL + sd * .7], .025, inox);
+  }
+
+  /* 7. multihead weigher on a platform, VFFS bagger underneath */
+  {
+    const hw = 2.3;
+    const plateTex = canvasTex(32, 32, g => { g.fillStyle = '#7b838c'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#9aa2ab'; g.fillRect(4, 4, 10, 3); g.fillRect(20, 20, 10, 3); g.fillRect(20, 6, 3, 10); g.fillRect(6, 18, 3, 10); });
+    plateTex.repeat.set(4, 4);
+    const plateM = M(0xffffff, { map: plateTex, roughness: .5, metalness: .6 });
+    box(2 * hw, .12, hw - .7, plateM, WX, DY, WZ - hw / 2 - .35); box(2 * hw, .12, hw - .7, plateM, WX, DY, WZ + hw / 2 + .35);
+    box(hw - .7, .12, 1.4, plateM, WX - hw / 2 - .35, DY, WZ); box(hw - .7, .12, 1.4, plateM, WX + hw / 2 + .35, DY, WZ);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(.16, DY, .16, alu, WX + sx * (hw - .1), DY / 2, WZ + sz * (hw - .1));
+    for (const sz of [-1, 1]) box(2 * hw, .14, .14, alu, WX, DY - .12, WZ + sz * (hw - .1));
+    // handrails, open on the stair side
+    const rails = [[[-hw, -hw], [hw, -hw]], [[-hw, hw], [hw, hw]], [[-hw, -hw], [-hw, hw]], [[hw, -hw + 1.2], [hw, hw]]];
+    for (const [a, b] of rails) {
+      for (const y of [.55, 1.1]) rod([WX + a[0], DY + y, WZ + a[1]], [WX + b[0], DY + y, WZ + b[1]], .035, safety);
+      for (const p of [a, b]) box(.06, 1.1, .06, safety, WX + p[0], DY + .55, WZ + p[1]);
+    }
+    // stairs down to the floor on the east side
+    const sx0 = WX + hw, sz = WZ - hw + .6, n = 12;
+    for (let i = 0; i < n; i++) box(.34, .05, 1.0, plateM, sx0 + .15 + i * .3, DY - (i + 1) * DY / (n + .5), sz);
+    for (const sd of [-1, 1]) { rod([sx0, DY, sz + sd * .52], [sx0 + n * .3 + .3, 0, sz + sd * .52], .06, alu); rod([sx0, DY + 1.0, sz + sd * .55], [sx0 + n * .3 + .3, 1.0, sz + sd * .55], .03, safety); }
+  }
+  // weigher body
+  cyl(.75, 1.9, inox, WX, DY + .95, WZ, stat, 40);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; box(.26, .4, .22, motorM, WX + Math.cos(a) * .82, DY + 1.25, WZ + Math.sin(a) * .82).rotation.y = -a; }
+  const topCone = new T.Group(); topCone.position.set(WX, DY + 2.15, WZ); L2.add(topCone);
+  add(new T.ConeGeometry(.72, .42, 36), inox, 0, .21, 0, topCone);
+  cyl(.55, .1, inox, WX, DY + 2.08, WZ, stat, 36);
+  const flaps = [];
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2;
+    const g = new T.Group(); g.position.set(WX, 0, WZ); g.rotation.y = -a; stat.add(g);
+    const pan = box(1.05, .07, .34, inox, 1.25, DY + 2.02, 0, g); pan.rotation.z = -.1;
+    for (const sd of [-1, 1]) box(1.05, .12, .02, inox, 1.25, DY + 2.08, sd * .17, g).rotation.z = -.1;
+    box(.42, .48, .38, inox, 1.8, DY + 1.55, 0, g);
+    box(.42, .48, .38, inox, 1.8, DY + .92, 0, g);
+    box(.1, .14, .1, motorM, 1.5, DY + .92, 0, g);
+    const gd = new T.Group(); gd.position.set(WX, 0, WZ); gd.rotation.y = -a; L2.add(gd);
+    const fp = new T.Group(); fp.position.set(1.59, DY + .67, 0); gd.add(fp);
+    box(.42, .02, .38, brushed, .21, 0, 0, fp);
+    flaps.push(fp);
+  }
+  add(new T.CylinderGeometry(2.05, .42, 1.25, 40, 1, true), inoxDS, WX, DY + .1, WZ);
+  cyl(.42, .5, inox, WX, DY - .7, WZ, stat, 28);
+  // VFFS bagger under the deck
+  {
+    const x0 = WX - 1.6, x1 = WX + 1.6, z0 = WZ - 2.0, z1 = WZ + 1.3;
+    box(x1 - x0, DY - .3, .12, cabM, WX, (DY - .3) / 2 + .15, z0);
+    for (const x of [x0, x1]) box(.12, DY - .3, z1 - z0, cabM, x, (DY - .3) / 2 + .15, (z0 + z1) / 2);
+    box(x1 - x0, .3, z1 - z0, plastic, WX, .15, (z0 + z1) / 2);
+    for (const x of [x0, x1]) box(.12, DY - .3, .12, alu, x, (DY - .3) / 2 + .15, z1);
+    panel(x1 - x0 - .2, 1.8, WX, 3.15, z1, 0, stat);
+    hmiOn(stat, x1 + .5, 2.4, z1 + .2, -.6, [x1, 2.4, z1 - .1]);
+    stackLight(stat, x1 - .1, DY + .06, z0 + .1);
+    cyl(.3, DY - 2.95, inox, WX, (DY + 2.95) / 2, WZ, stat, 28);
+    add(new T.CylinderGeometry(.58, .3, .4, 28, 1, true), inoxDS, WX, 3.95, WZ);
+    for (const sd of [-1, 1]) { box(.12, .8, .5, rubber, WX + sd * .42, 3.4, WZ); cyl(.12, .5, motorM, WX + sd * .75, 3.4, WZ, stat, 14).rotation.z = Math.PI / 2; }
+    box(.12, .9, .16, motorM, WX, 3.3, WZ + .38);
+    // film reel, dancers and web up to the forming collar
+    cylX(.08, 1.6, inox, WX, 1.5, WZ - 1.45, stat, 12);
+    const filmM = M(0xeaf0f6, { roughness: .3, side: T.DoubleSide });
+    const pts = [[WZ - 1.45 + .0, 2.07], [WZ - 1.45, 3.0], [WZ - 1.0, 3.55], [WZ - .45, 3.95]];
+    const pos = [], uv = [], idx = [];
+    pts.forEach((p, i) => { pos.push(WX - .62, p[1], p[0], WX + .62, p[1], p[0]); uv.push(0, i, 1, i); if (i) { const b = (i - 1) * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } });
+    add(geoFrom(pos, uv, idx), filmM, 0, 0, 0);
+    for (const p of pts.slice(1, 3)) cylX(.06, 1.4, brushed, WX, p[1], p[0], stat, 12);
+  }
+  const reel = cylX(.57, 1.3, M(0xeaf0f6, { roughness: .3 }), WX, 1.5, WZ - 1.45, L2, 36);
+  const jaws = [-1, 1].map(sd => { const j = box(1.05, .22, .18, motorM, WX, 2.6, WZ + sd * .4, L2); box(1.0, .05, .03, rubber, 0, 0, -sd * .1, j); return j; });
+  const pullBelts = canvasTex(16, 16, g => { g.fillStyle = '#23272c'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#3d434a'; g.fillRect(0, 0, 16, 4); });
+
+  /* 8. bag outfeed, packing table, carton conveyor through a strip curtain */
+  belt3([WX, TOP, WZ - .6], [WX, TOP, 3.4], .8, mVB);
+  belt3([21.6, TOP, 3.0], [28.3, TOP, 3.0], .8, mVB);
+  {
+    box(1.0, .06, 1.2, inox, CX, TOP - .03, CZ);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(.08, TOP - .06, .08, inox, CX + sx * .44, (TOP - .06) / 2, CZ + sz * .54);
+    const x0 = CX + .55, x1 = 34.6;
+    for (let x = x0; x < x1; x += .3) cylZ(.06, 1.0, brushed, x, TOP - .06, CZ, stat, 12);
+    for (const sd of [-1, 1]) box(x1 - x0, .2, .06, inox, (x0 + x1) / 2, TOP - .08, CZ + sd * .55);
+    for (let x = x0 + .3; x < x1; x += 1.4) for (const sd of [-1, 1]) box(.07, TOP - .15, .07, inox, x, (TOP - .15) / 2, CZ + sd * .48);
+    for (const sd of [-1, 1]) box(.16, 2.3, .16, alu, 34.5, 1.15, CZ + sd * 1.0);
+    box(.16, .16, 2.16, alu, 34.5, 2.3, CZ);
+    for (let z = -.9; z <= .9; z += .2) add(boxG(.02, 2.1, .18), stripM, 34.5, 1.2, CZ + z, stat, false);
+    box(.85, .35, 1.0, card, CX - .2, .18, CZ + 1.6);
+    box(.85, .02, 1.0, M(0xb59c6c, { roughness: .9 }), CX - .2, .36, CZ + 1.6);
+  }
+  const op2 = person(28.15, 4.45);
+
+  /* product geometry */
+  const triGeo = (() => { const s = new T.Shape(); s.moveTo(-.55, -.46); s.lineTo(-.55, .46); s.lineTo(.6, 0); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: .07, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, .07, 0); return g; })();
+  const croGeo = (() => {
+    const NU = 40, NV = 14, Rc = .42, span = 2.25, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= NU; i++) {
+      const u = i / NU, th = (u - .5) * span, cx = Math.sin(th) * Rc, cz = Rc - Math.cos(th) * Rc - .12;
+      const rr = .19 * (.2 + .8 * Math.pow(Math.sin(Math.PI * u), .75)) * (1 + .1 * Math.cos(u * Math.PI * 9));
+      const rx = Math.sin(th), rz = -Math.cos(th);
+      for (let j = 0; j <= NV; j++) {
+        const ph = j / NV * Math.PI * 2;
+        pos.push(cx + rx * Math.cos(ph) * rr, .19 * .8 + Math.sin(ph) * rr * .8, cz + rz * Math.cos(ph) * rr);
+        uv.push(u, j / NV);
+        if (i < NU && j < NV) { const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+      }
+    }
+    return geoFrom(pos, uv, idx);
+  })();
+  const bagTex = canvasTex(256, 340, (g, w, h) => {
+    g.fillStyle = '#f2f5f8'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1f3d7a'; g.fillRect(0, 0, w, 70); g.fillRect(0, h - 40, w, 40);
+    g.fillStyle = '#8ab4ff'; g.fillRect(0, 70, w, 8);
+    g.fillStyle = '#ffffff'; g.font = '600 30px Geist, sans-serif'; g.textAlign = 'center'; g.fillText('CROISSANTS', w / 2, 46);
+    g.fillStyle = '#e2bd7a'; g.beginPath(); g.ellipse(w / 2, 180, 70, 38, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1f3d7a'; g.font = '400 20px Geist, sans-serif'; g.fillText('pur beurre · surgelés', w / 2, 262);
+  });
+  const bagGeo = (() => {
+    const g = new T.BoxGeometry(.9, 1.2, .34, 10, 12, 2), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), f = (1 - Math.pow(Math.abs(x) / .45, 4)) * (1 - Math.pow(Math.abs(y) / .6, 3)); p.setZ(i, p.getZ(i) * Math.max(.05, f)); }
+    g.scale(.55, .55, .55); g.computeVertexNormals(); return g;
+  })();
+  const bagM = M(0xffffff, { map: bagTex, roughness: .32 });
+  function mkInst2(g, m, n) { const im = new T.InstancedMesh(g, m, n); im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.count = 0; L2.add(im); return im; }
+  const iTri = mkInst2(triGeo, doughM, 60), iRaw = mkInst2(croGeo, rawM, 300), iFro = mkInst2(croGeo, frozM, 300), iBag = mkInst2(bagGeo, bagM, 30), iSlab = mkInst2(boxG(1.5, .22, 1.1), doughM, 6);
+  const DYN2 = new Set([iTri, iRaw, iFro, iBag, iSlab]);
+  const e2 = new T.Euler(0, 0, 0, 'YXZ');
+  function put2(im, i, x, y, z, rx, ry, sx = 1, sy = 1, sz = 1) {
+    if (i >= im.instanceMatrix.count) return;
+    e2.set(rx, ry, 0); qq.setFromEuler(e2); vp.set(x, y, z); vs.set(sx, sy, sz);
+    mtx.compose(vp, qq, vs); im.setMatrixAt(i, mtx);
+  }
+  // cartons: a small pool, each with four hinged flaps
+  const cartons = [0, 1, 2].map(() => {
+    const g = new T.Group(); L2.add(g);
+    const w = .62, d = .8, h = .6, th = .02;
+    box(w, th, d, card, 0, th / 2, 0, g);
+    for (const sd of [-1, 1]) { box(th, h, d, card, sd * w / 2, h / 2, 0, g); box(w, h, th, card, 0, h / 2, sd * d / 2, g); }
+    const fl = [];
+    for (const [ax, sd, len, span] of [['z', 1, w / 2, d], ['z', -1, w / 2, d], ['x', 1, d / 2, w], ['x', -1, d / 2, w]]) {
+      const p = new T.Group(); g.add(p);
+      if (ax === 'z') { p.position.set(sd * w / 2, h, 0); box(len, th, span, card, -sd * len / 2, 0, 0, p); }
+      else { p.position.set(0, h, sd * d / 2); box(span, th, len, card, 0, 0, -sd * len / 2, p); }
+      fl.push([p, ax, sd]);
+    }
+    return { g, fl };
+  });
+
+  /* line 2 timing: rows of two pieces at s = V2·t − n·P2 along the product path */
+  const LA = 6 - XCUT, LH = HTURN * Math.hypot(2 * Math.PI * HR, HRISE / HTURN), LT = 6.5;
+  const LI = Math.hypot(IB[0] - IA[0], IB[1] - IA[1]), PIT = Math.atan2(IB[1] - IA[1], IB[0] - IA[0]);
+  const LEN2 = LA + LH + LT + LI;
+  const Q2 = { x: 0, y: 0, z: 0, dx: 1, dz: 0, pitch: 0 };
+  function at2(s) {
+    const o = Q2; o.pitch = 0;
+    if (s < LA) { o.x = XCUT + s; o.y = TOP; o.z = ZL; o.dx = 1; o.dz = 0; }
+    else if (s < LA + LH) { const u = (s - LA) / LH, a = -Math.PI / 2 + u * HTURN * 2 * Math.PI; o.x = HC2[0] + HR * Math.cos(a); o.z = HC2[1] + HR * Math.sin(a); o.y = TOP + HRISE * u; o.dx = -Math.sin(a); o.dz = Math.cos(a); }
+    else if (s < LA + LH + LT) { o.x = 6 + (s - LA - LH); o.y = TOP + HRISE; o.z = ZL; o.dx = 1; o.dz = 0; }
+    else { const u = (s - LA - LH - LT) / LI; o.x = lerp(IA[0], IB[0], u); o.y = lerp(IA[1], IB[1], u); o.z = ZL; o.dx = 1; o.dz = 0; o.pitch = PIT; }
+    return o;
+  }
+  const LB1 = 3.0 - WZ, LB = LB1 + (27.9 - WX);
+  const tdrop = k => (k + .55) * TW, tland = k => tdrop(k) + .35, tpick = k => tland(k) + LB / VB + .4;
+  const tw2 = k => tpick(k) - .22 * TW, tplace = k => tw2(k) + .7 * TW;
+  const tFull = c => tplace(3 * c + 2), tAppear = c => tFull(c - 1) + 1.2;
+  const jawY = u => u < .15 ? 2.85 : u < .5 ? lerp(2.85, 2.5, ease((u - .15) / .35)) : u < .58 ? 2.5 : lerp(2.5, 2.85, ease((u - .58) / .42));
+  const jawGap = u => u < .15 ? lerp(.42, .13, ease(u / .15)) : u < .5 ? .13 : u < .58 ? lerp(.13, .42, ease((u - .5) / .08)) : .42;
+  const angLerp = (a, b, e) => { let d = mod(b - a + Math.PI, 2 * Math.PI) - Math.PI; return a + d * e; };
+  const bagPos = (sb, o) => { if (sb < LB1) o.set(WX, TOP + .1, WZ + sb); else o.set(WX + sb - LB1, TOP + .1, 3.0); return o; };
+  const yBelt1 = Math.atan2(0 - 0, 1), Y1T = Math.PI;              // operator 1 faces the belt (+z) or the trolley (-z)
+  const yB2 = Math.atan2(27.9 - 28.15, 3.0 - 4.45), yC2 = Math.atan2(CX - 28.15, CZ - 4.45);
+  const vb = new T.Vector3(), vh = new T.Vector3();
+
+  function stepLine2() {
+    const vt = V2 * t;
+    let nT = 0, nR = 0, nF = 0, nB = 0, nS = 0;
+    tV2.offset.x = -frac(vt / .5); tVB.offset.x = -frac(VB * t / .5); tVIN.offset.x = -frac(VIN * t / .5);
+    doughTex.offset.x = -frac(vt);
+    for (const [m, r] of spinZ) m.rotation.z = -vt / r;
+    drum.rotation.y = -vt / HR;
+    fans.forEach((f, i) => { if (i < 3) f.rotation.z = t * 9; else f.rotation.y = t * 7; });
+    topCone.rotation.y = t * .8;
+    reel.rotation.x = -t * .9;
+
+    // rows on the product path
+    const nHi = Math.floor(vt / P2), nLo = Math.ceil((vt - LEN2) / P2);
+    for (let n = nLo; n <= nHi; n++) {
+      const s = vt - n * P2;
+      const o = at2(s), nx = -o.dz, nz = o.dx, yw = Math.atan2(-o.dz, o.dx);
+      const lat = s < 10 ? .47 : s < 20 ? lerp(.47, .3, (s - 10) / 10) : .3;
+      for (const sd of [-1, 1]) {
+        const x = o.x + nx * lat * sd, z = o.z + nz * lat * sd;
+        if (s < 5) put2(iTri, nT++, x, o.y, z, 0, yw);
+        else if (s < 7) {
+          const c = (s - 5) / 2;
+          if (c < .7) put2(iTri, nT++, x - .3 * c, o.y, z, 0, yw, 1 - c, 1 + c * 2, 1 - .4 * c);
+          put2(iRaw, nR++, x, o.y, z, 0, yw + Math.PI / 2, Math.min(1, c * 1.4), Math.min(1, c * 1.4), Math.min(1, c * 1.4));
+        } else if (s < LA + LH * .35) put2(iRaw, nR++, x, o.y, z, 0, yw + Math.PI / 2);
+        else put2(iFro, nF++, x, o.y, z, -o.pitch, yw + Math.PI / 2);
+      }
+    }
+    // weigher: four heads discharge each cycle, pieces fall through the collecting chute
+    const cy = Math.floor(t / TW), u = t / TW - cy;
+    flaps.forEach(f => { f.rotation.z = 0; });
+    for (let j = 0; j < 4; j++) {
+      const h = (j * 3 + cy * 5) % 14, a = h / 14 * Math.PI * 2;
+      flaps[h].rotation.z = -1.0 * Math.sin(Math.PI * clamp((u - .02) / .3));
+      if (u > .06 && u < .4) {
+        const f = (u - .06) / .34, r = lerp(1.75, .1, f * f), y = lerp(DY + .7, DY - 1.1, f * f);
+        put2(iFro, nF++, WX + Math.cos(a) * r, y, WZ + Math.sin(a) * r, f * 3, a + j);
+      }
+    }
+    // VFFS jaws
+    const jy = jawY(u), jg = jawGap(u);
+    jaws[0].position.set(WX, jy, WZ - jg - .09); jaws[1].position.set(WX, jy, WZ + jg + .09);
+    // bags: hanging, falling, on the belts, carried
+    for (let kb = cy; kb > cy - 8; kb--) {
+      if (t < kb * TW) continue;
+      if (t < tdrop(kb)) { const uu = (t - kb * TW) / TW; put2(iBag, nB++, WX, jawY(uu) - .45, WZ, 0, 0, 1, Math.min(1, .55 + uu * 3), 1); continue; }
+      if (t < tland(kb)) { const f = (t - tdrop(kb)) / .35; put2(iBag, nB++, WX, lerp(jawY(.55) - .45, TOP + .1, f * f), WZ, -Math.PI / 2 * f, 0); continue; }
+      if (t < tpick(kb)) { bagPos(Math.min(LB, VB * (t - tland(kb))), vb); put2(iBag, nB++, vb.x, vb.y, vb.z, -Math.PI / 2, 0); }
+    }
+    // operator 2: belt end → carton
+    {
+      const kw = Math.floor((t - tw2(0)) / TW), uw = (t - tw2(kw)) / TW;
+      let yaw, lean = .08, raise = .2, bend = .3;
+      if (uw < .22) { const e = ease(uw / .22); yaw = angLerp(yC2, yB2, e); lean = .3 * e; raise = lerp(.2, 1.05, e); bend = lerp(.3, .45, e); }
+      else if (uw < .45) { const e = ease((uw - .22) / .23); yaw = angLerp(yB2, yC2, e); lean = lerp(.3, .1, e); raise = lerp(1.05, .8, e); bend = lerp(.45, .9, e); }
+      else if (uw < .7) { const e = ease((uw - .45) / .25); yaw = yC2; lean = lerp(.1, .35, e); raise = lerp(.8, .95, e); bend = lerp(.9, .35, e); }
+      else { const e = ease(clamp((uw - .7) / .2)); yaw = yC2; lean = lerp(.35, .08, e); raise = lerp(.95, .2, e); bend = lerp(.35, .3, e); }
+      const hp = posePerson(op2, yaw, lean, raise, bend);
+      if (uw >= .22 && uw < .7) {
+        const cIdx = Math.floor(kw / 3), j = kw % 3;
+        vh.copy(hp); vh.y -= .05;
+        if (uw > .55) { const e = ease((uw - .55) / .15); vb.set(CX, TOP + .12 + j * .18, CZ); vh.lerp(vb, e); }
+        put2(iBag, nB++, vh.x, vh.y, vh.z, -Math.PI / 2, yaw);
+      }
+      // cartons on the table and on the roller conveyor
+      const cNow = Math.floor(kw / 3);
+      for (let c = cNow - 2; c <= cNow + 1; c++) {
+        const C = cartons[mod(c, 3)];
+        if (c < cNow - 2) continue;
+        const ap = c <= 0 ? -1e9 : tAppear(c);
+        if (t < ap) { if (c === cNow + 1 || c === cNow) C.g.visible = false; continue; }
+        const x = CX + Math.max(0, t - tFull(c) - .9) * .55;
+        if (x > 35) { C.g.visible = false; continue; }
+        C.g.visible = true;
+        const er = clamp((t - ap) / .5), cl = clamp((t - tFull(c)) / .7);
+        C.g.position.set(x, TOP, CZ); C.g.scale.set(1, .2 + .8 * ease(er), 1);
+        for (const [p, ax, sd] of C.fl) { const open = (Math.PI - .4) * (1 - ease(cl)); if (ax === 'z') p.rotation.z = -sd * open; else p.rotation.x = sd * open; }
+        for (let j = 0; j < 3; j++) { const kk = 3 * c + j; if (t >= tplace(kk)) put2(iBag, nB++, x, TOP + .12 + j * .18, CZ, -Math.PI / 2, yC2); }
+      }
+    }
+    // operator 1: trolley → infeed belt
+    {
+      const i = Math.floor(t / TW1), uw = t / TW1 - i;
+      let yaw = 0, lean = .05, raise = .15, bend = .25;
+      if (uw < .2) yaw = lerp(0, Y1T, ease(uw / .2));
+      else if (uw < .35) { const e = ease((uw - .2) / .15); yaw = Y1T; lean = .4 * e; raise = lerp(.15, .95, e); bend = lerp(.25, .5, e); }
+      else if (uw < .55) { const e = ease((uw - .35) / .2); yaw = lerp(Y1T, 0, e); lean = lerp(.4, .1, e); raise = lerp(.95, .8, e); bend = lerp(.5, .8, e); }
+      else if (uw < .72) { const e = ease((uw - .55) / .17); lean = lerp(.1, .35, e); raise = lerp(.8, 1.1, e); bend = lerp(.8, .35, e); }
+      else { const e = ease(clamp((uw - .72) / .2)); lean = lerp(.35, .05, e); raise = lerp(1.1, .15, e); bend = lerp(.35, .25, e); }
+      const hp = posePerson(op1, yaw, lean, raise, bend);
+      if (uw >= .35 && uw < .72) {
+        vh.copy(hp); vh.y -= .12;
+        if (uw > .62) { const e = ease((uw - .62) / .1); vb.set(XW1, TOP + .11, ZL); vh.lerp(vb, e); }
+        put2(iSlab, nS++, vh.x, vh.y, vh.z, 0, yaw);
+      }
+      for (let j = i; j > i - 4; j--) {
+        const tr = (j + .72) * TW1; if (t < tr) continue;
+        const x = XW1 + VIN * (t - tr), back = x - .75;
+        if (back >= XSHEET) break;
+        const front = Math.min(x + .75, XSHEET), len = front - back;
+        put2(iSlab, nS++, (back + front) / 2, TOP + .11, ZL, 0, 0, len / 1.5, 1, 1);
+      }
+    }
+    for (const [im, n] of [[iTri, nT], [iRaw, nR], [iFro, nF], [iBag, nB], [iSlab, nS]]) { im.count = Math.min(n, im.instanceMatrix.count); im.instanceMatrix.needsUpdate = true; }
+  }
+  mergeInto(stat, L2);
+
+  /* ---------- LiDAR: point clouds of both lines; the same particles morph from one to the other ---------- */
+  renderer.localClippingEnabled = true;
+  const solidPlane = new T.Plane(new T.Vector3(-1, 0, 0), 1e5);   // solid visible where x < sx
+  const PT = () => innerWidth < 600 ? 1.1 : 1.5;
+  const NE = 42000, NS = 28000, NP = NE + NS;
+  function sampleCloud(root, skip) {
+    const items = [], im4 = new T.Matrix4();
+    root.updateMatrixWorld(true);
+    root.traverse(o => {
+      if (!o.isMesh || skip.has(o) || !o.visible) return;
+      const mat = o.material;
+      if (mat.transparent || mat === fenceMat || mat === hmiMat) return;
+      if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im4); items.push([o.geometry, new T.Matrix4().multiplyMatrices(o.matrixWorld, im4)]); }
+      else items.push([o.geometry, o.matrixWorld.clone()]);
+    });
+    let sd = 11;
+    const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    const out = new Float32Array(NP * 3);
+    const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), e1 = new T.Vector3(), e2v = new T.Vector3();
+    const ecache = new Map(), seg = [], cumE = [];
+    let eLen = 0;
+    for (const [g, m] of items) {
+      let eg = ecache.get(g.uuid);
+      if (!eg) { eg = new T.EdgesGeometry(g, 35).attributes.position; ecache.set(g.uuid, eg); }
+      for (let i = 0; i < eg.count; i += 2) {
+        a.fromBufferAttribute(eg, i).applyMatrix4(m); b.fromBufferAttribute(eg, i + 1).applyMatrix4(m);
+        const L = a.distanceTo(b); if (!(L >= .02 && L < 80)) continue;
+        seg.push(a.x, a.y, a.z, b.x, b.y, b.z); eLen += L; cumE.push(eLen);
+      }
+    }
+    const pick = (cum, total) => { const r0 = rnd() * total; let lo = 0, hi = cum.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r0) lo = mid + 1; else hi = mid; } return lo; };
+    for (let i = 0; i < NE; i++) {
+      const j = pick(cumE, eLen) * 6, u = rnd();
+      out[i * 3] = lerp(seg[j], seg[j + 3], u); out[i * 3 + 1] = lerp(seg[j + 1], seg[j + 4], u); out[i * 3 + 2] = lerp(seg[j + 2], seg[j + 5], u);
+    }
+    const tri = [], cumA = [];
+    let area = 0;
+    for (const [g, m] of items) {
+      const Pa = g.attributes.position, I = g.index, n = I ? I.count : Pa.count;
+      for (let i = 0; i < n; i += 3) {
+        a.fromBufferAttribute(Pa, I ? I.getX(i) : i).applyMatrix4(m); b.fromBufferAttribute(Pa, I ? I.getX(i + 1) : i + 1).applyMatrix4(m); c.fromBufferAttribute(Pa, I ? I.getX(i + 2) : i + 2).applyMatrix4(m);
+        const ar = e1.subVectors(b, a).cross(e2v.subVectors(c, a)).length() / 2;
+        if (!(ar > 1e-5 && ar < 400)) continue;
+        area += ar; cumA.push(area); tri.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+      }
+    }
+    for (let i = NE; i < NP; i++) {
+      const o = pick(cumA, area) * 9;
+      let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      for (let d = 0; d < 3; d++) out[i * 3 + d] = tri[o + d] + (tri[o + 3 + d] - tri[o + d]) * u + (tri[o + 6 + d] - tri[o + d]) * v;
+    }
+    // sort by x so each particle travels to a nearby place on the other line
+    const order = Array.from({ length: NP }, (_, i) => i).sort((i, j) => out[i * 3] - out[j * 3]);
+    const sorted = new Float32Array(NP * 3);
+    order.forEach((src, i) => { sorted[i * 3] = out[src * 3]; sorted[i * 3 + 1] = out[src * 3 + 1]; sorted[i * 3 + 2] = out[src * 3 + 2]; });
+    return sorted;
+  }
+  stepLine(0); stepLine2();
+  const cloudA = sampleCloud(L1, new Set([iGlass, iLiq, iCap, iLab, partLab]));
+  const cloudB = sampleCloud(L2, DYN2);
+  const cloud = (() => {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(cloudA, 3));
+    g.setAttribute('pB', new T.BufferAttribute(cloudB, 3));
+    let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    const col = new Float32Array(NP * 3), rn = new Float32Array(NP);
+    for (let i = 0; i < NP; i++) {
+      const r = rnd(), c = r < .1 ? [.54, .71, 1] : r < .13 ? [1, 1, 1] : [.79, .82, .85];
+      col.set(c, i * 3); rn[i] = rnd();
+    }
+    g.setAttribute('col', new T.BufferAttribute(col, 3));
+    g.setAttribute('rnd', new T.BufferAttribute(rn, 1));
+    g.boundingSphere = new T.Sphere(new T.Vector3(), 1e4);
+    const mat = new T.ShaderMaterial({
+      uniforms: { uM: { value: 0 }, uA: { value: .55 }, uSx: { value: -1e5 }, uSg: { value: 1 }, uSize: { value: PT() * dpr }, uT: { value: 0 } },
+      vertexShader: `
+        attribute vec3 pB; attribute vec3 col; attribute float rnd;
+        uniform float uM, uSize, uT;
+        varying vec3 vC; varying float vX, vA;
+        void main() {
+          float m = clamp(uM * 1.6 - rnd * .6, 0., 1.);
+          m = m * m * (3. - 2. * m);
+          vec3 p = mix(position, pB, m);
+          float l = sin(3.14159 * m);
+          // vortex around the plant centre: pull in, spin, lift, then release onto the other line
+          vec2 c = p.xz - vec2(${Story.PLANT.cx.toFixed(3)}, 0.);
+          float sw = l * (2.2 + rnd * 2.6) + l * l * uT * .35;
+          c *= 1. - .38 * l;
+          p.xz = vec2(c.x * cos(sw) - c.y * sin(sw), c.x * sin(sw) + c.y * cos(sw)) + vec2(${Story.PLANT.cx.toFixed(3)}, 0.);
+          float a = rnd * 40. + uT * (1.2 + rnd * 1.5);
+          p.xz += vec2(cos(a), sin(a)) * l * (.4 + rnd * 1.4);
+          p.y += l * (1. + rnd * 6.) + sin(uT * 1.7 + rnd * 20.) * l * .6;
+          vX = p.x; vC = col; vA = 1. - .55 * l;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+          gl_PointSize = uSize * (1. + l * .25);
+        }`,
+      fragmentShader: `
+        uniform float uSx, uSg, uA; varying vec3 vC; varying float vX, vA;
+        void main() { if (uSg * vX < uSx) discard; gl_FragColor = vec4(vC, uA * vA); }`,
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending
+    });
+    const p = new T.Points(g, mat);
+    p.frustumCulled = false; p.renderOrder = 4;
+    scene.add(p);
+    return p;
+  })();
+  const cloudU = cloud.material.uniforms;
+  // every solid material is clipped by the scan plane (parked far away when idle: no shader recompile)
+  scene.traverse(o => {
+    if (!o.isMesh || o === floor) return;
+    for (const m of [].concat(o.material)) { m.clippingPlanes = [solidPlane]; m.clipShadows = true; m.needsUpdate = true; }
+  });
+  // the beam: a light sheet standing on the floor plus a glowing trail on the concrete
+  const grad = (w, h, f) => canvasTex(w, h, (g2) => { g2.fillStyle = f(g2); g2.fillRect(0, 0, w, h); });
+  const beam = new T.Group(); beam.visible = false; scene.add(beam);
+  const sheetTex = grad(4, 128, g2 => { const gr = g2.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(138,180,255,0)'); gr.addColorStop(1, 'rgba(138,180,255,1)'); return gr; });
+  const sheet = new T.Mesh(new T.PlaneGeometry(22.5, 9), new T.MeshBasicMaterial({ map: sheetTex, transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: T.AdditiveBlending }));
+  sheet.rotation.y = Math.PI / 2; sheet.position.set(0, 4.5, 0); beam.add(sheet);
+  const trailTex = grad(128, 4, g2 => { const gr = g2.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, 'rgba(138,180,255,0)'); gr.addColorStop(1, 'rgba(138,180,255,.3)'); return gr; });
+  const trail = new T.Mesh(new T.PlaneGeometry(2.4, 22.5), new T.MeshBasicMaterial({ map: trailTex, transparent: true, depthWrite: false, toneMapped: false }));
+  trail.rotation.x = -Math.PI / 2; trail.position.set(-1.2, .03, 0); beam.add(trail);
+  const edgeLine = new T.Mesh(new T.PlaneGeometry(.09, 22.5), new T.MeshBasicMaterial({ color: 0xb9d1ff, toneMapped: false }));
+  edgeLine.rotation.x = -Math.PI / 2; edgeLine.position.set(0, .035, 0); beam.add(edgeLine);
+  for (const z of [-11.25, 11.25]) { const m = new T.Mesh(new T.SphereGeometry(.16, 16, 8), new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); m.position.set(0, .1, z); beam.add(m); }
+  // adapter: apply a Story scan to the clip plane, the point cloud and the beam
+  function setScan(scan) {
+    const s = Story.scanState(scan);
+    solidPlane.normal.set(s.planeNx, 0, 0); solidPlane.constant = s.planeConst;
+    cloudU.uSg.value = s.uSg; cloudU.uSx.value = s.uSx;
+    cloud.visible = s.cloudVisible; beam.visible = s.beamVisible;
+    if (s.beamVisible) { beam.position.x = s.beamX; beam.scale.x = s.beamScaleX; }
+  }
+
+  const v3 = new T.Vector3();
+
+  /* camera: top view at rest; scroll tilts it to isometric, orbits a little during the morph, then comes down toward the viewer */
+  const target = new T.Vector3(Story.PLANT.cx, 1.6, Story.PLANT.cz), R = 400, D2R = Math.PI / 180;
+  const corners = [];
+  for (const x of [-33.4, 34.4]) for (const y of [0, 9.0]) for (const z of [-10.2, 10.4]) corners.push(new T.Vector3(x, y, z));
+  let W = 1, H = 1;
+  // adapter: apply a quality level to the renderer, shadows and point size
+  let qst, qLevel = 0;
+  function applyQuality(level) {
+    const Q = Story.QUALITY_LEVELS[level], prev = Story.QUALITY_LEVELS[qLevel];
+    const base = Story.dprFor(W, H, DEV_DPR), floor = W < 600 ? Math.min(DEV_DPR, 2) : 1;
+    const next = Math.min(base, Math.max(floor, base * Q.res));
+    if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); cloudU.uSize.value = PT() * dpr; }
+    if (Q.soft !== prev.soft) {
+      renderer.shadowMap.type = Q.soft ? T.PCFSoftShadowMap : T.PCFShadowMap;
+      scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
+    }
+    if (Q.shadowMap !== sun.shadow.mapSize.x) {
+      sun.shadow.mapSize.set(Q.shadowMap, Q.shadowMap);
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    }
+    qLevel = level; renderer.shadowMap.needsUpdate = true;
+  }
+  function resize() {
+    W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
+    renderer.setSize(W, H, false);
+    applyQuality(qLevel);
+    cloudU.uA.value = .55 * clamp(Math.sqrt(W * H / (1280 * 760)), .45, 1);
+  }
+  addEventListener('resize', resize);
+  resize();
+  let curAz = 0, curEl = 90;
+  function pose(k, q, m = 0) {
+    const portrait = W / H < .9, orb = Math.sin(Math.PI * m);
+    const az0 = portrait ? 90 : 0, az1 = -26;
+    const el = (lerp(lerp(89.9, 35.264, k), 24, q) - 11 * orb) * D2R, az = (lerp(az0, az1, k) - 180 * ease(m)) * D2R;   // half orbit during the morph
+    curAz = az / D2R; curEl = el / D2R;
+    cam.position.set(target.x + R * Math.cos(el) * Math.sin(az), target.y + R * Math.sin(el), target.z + R * Math.cos(el) * Math.cos(az));
+    cam.up.set(0, 1, 0);
+    cam.lookAt(target);
+    cam.updateMatrixWorld();
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const c of corners) {
+      v3.copy(c).applyMatrix4(cam.matrixWorldInverse);
+      x0 = Math.min(x0, v3.x); x1 = Math.max(x1, v3.x); y0 = Math.min(y0, v3.y); y1 = Math.max(y1, v3.y);
+    }
+    const padX = Math.max(12, W * .03), padT = W < 600 ? 186 : 166, padB = W < 600 ? 90 : 80;
+    const aw = Math.max(50, W - 2 * padX), ah = Math.max(50, H - padT - padB);
+    const s = Math.max((x1 - x0) / aw, (y1 - y0) / ah) / (1 + .6 * q) / (1 + .28 * orb);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    cam.left = cx - (padX + aw / 2) * s; cam.right = cam.left + W * s;
+    cam.top = cy + (padT + ah / 2 + q * H * .22) * s; cam.bottom = cam.top - H * s;
+    cam.updateProjectionMatrix();
+  }
+  const hero = $('hero'), stage = $('stage'), hudTop = $('hudTop'), hudBot = $('hudBot'), rulerEl = $('ruler');
+  let running = !RM, last = 0, rs = 0, started = false, lastOp = -1, shadowTick = 0;
+  const pauseBtn = $('pause');
+  pauseBtn.textContent = running ? 'Pause' : 'Lancer la ligne';
+  pauseBtn.onclick = () => { running = !running; pauseBtn.textContent = running ? 'Pause' : 'Reprendre'; };
+  let heroH = hero.offsetHeight;
+  const rulerIn = $('rulerIn');
+  rulerIn.innerHTML = Array.from({ length: 40 }, (_, i) => `<p class="mono">${String(i).padStart(2, '0')}</p>`).join('');
+  rulerEl.classList.add('on');
+  let lastRul = -1;
+  const angEl = $('ang'), scanNEl = $('scanN'), scanPEl = $('scanP'), figEl = $('fig'), cntL = $('cntL');
+  let lastAng = '', lastScanN = '', lastPct = -1, scanT0 = 0, lastFig = '', lastCnt = -1, lastCntL = '';
+  const SCAN_MS = RM ? 1 : 3400;
+  const bagStart = Math.floor(tStart / TW);
+  addEventListener('resize', () => { heroH = hero.offsetHeight; });
+  // after a nav jump, land directly on the matching state instead of replaying the scroll story
+  snapScene = () => { heroH = hero.offsetHeight; rs = clamp(scrollY / Math.max(1, heroH - innerHeight)); };
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const raw = (now - (last || now)) / 1000, dt = Math.min(.05, raw);
+    last = now;
+    // adaptive quality (Story.quality): two-way, resolution is the last thing given up
+    if (raw > 0 && raw < .5) { qst = Story.quality(qst, raw * 1000); if (qst.level !== qLevel) applyQuality(qst.level); }
+    renderer.shadowMap.needsUpdate = renderer.shadowMap.needsUpdate || (++shadowTick & 1) === 0;
+    const sy = scrollY;
+    if (sy > heroH - innerHeight * .15) return;            // scene hidden under the next section
+    const r = clamp(sy / Math.max(1, heroH - innerHeight));
+    rs += (r - rs) * (RM ? 1 : 1 - Math.exp(-dt * 6));
+    // scroll story (Story module): tilt, line 1 → particles, particles → line 2, then down to the next section
+    const pi = scanT0 ? clamp((now - scanT0) / SCAN_MS) : 0;
+    const st = Story.story(rs, pi);
+    L1.visible = st.l1Visible; L2.visible = st.l2Visible;
+    if (running) { if (st.line === 2) { t += dt; stepLine2(); } else if (st.line === 1) stepLine(dt); else t += dt; }
+    cloudU.uT.value = now / 1000;
+    cloudU.uM.value = st.m;
+    pose(st.k, st.q, st.m);
+    setScan(st.scan);
+    const scanTxt = st.scan.label, pctV = Math.round(st.scan.pct * 100), f1 = st.fig === 1;
+    const figTxt = f1 ? 'Fig. 01 / Ligne d\'embouteillage' : 'Fig. 02 / Ligne de croissants surgelés';
+    const cntV = f1 ? exited(t) - exited(tStart) : Math.floor(t / TW) - bagStart, cntTxt = f1 ? 'bouteilles sorties de ligne' : 'sachets ensachés';
+    const angTxt = `Lacet ${String(Math.round(mod(-curAz, 360))).padStart(3, '0')}° / Tangage ${String(Math.round(curEl)).padStart(2, '0')}°`;
+    const rul = Math.round(-sy * .35 % (48 * 20));
+    if (rul !== lastRul) { rulerIn.style.transform = `translate3d(0,${rul}px,0)`; lastRul = rul; }
+    if (angTxt !== lastAng) { angEl.textContent = angTxt; lastAng = angTxt; }
+    if (scanTxt !== lastScanN) { scanNEl.textContent = scanTxt; lastScanN = scanTxt; }
+    if (pctV !== lastPct) { scanPEl.textContent = String(pctV).padStart(3, '0') + '%'; lastPct = pctV; }
+    if (figTxt !== lastFig) { figEl.textContent = figTxt; lastFig = figTxt; }
+    if (cntV !== lastCnt) { cnt.textContent = cntV; lastCnt = cntV; }
+    if (cntTxt !== lastCntL) { cntL.textContent = cntTxt; lastCntL = cntTxt; }
+    if (started) {
+      const op = st.stageOpacity;
+      if (op !== lastOp) { stage.style.opacity = op; hudTop.style.opacity = hudBot.style.opacity = rulerEl.style.opacity = st.hudOpacity; lastOp = op; }
+    }
+    renderer.render(scene, cam);
+  }
+  // first renders during the loader compile every shader (both lines and the cloud), so nothing stutters later
+  pose(0, 0); setScan(Story.story(0, 0).scan);
+  L2.visible = true; renderer.compile(scene, cam); L2.visible = false;
+  renderer.compile(scene, cam); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam);
+  startScene = () => {
+    stage.classList.add('on');
+    scanT0 = performance.now() + (RM ? 0 : 500);
+    setTimeout(() => { hudTop.classList.add('on'); hudBot.classList.add('on'); started = true; }, RM ? 0 : 700);
+    requestAnimationFrame(frame);
+  };
+}
+}
+</script>
