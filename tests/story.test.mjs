@@ -141,5 +141,12 @@ test('frames hovering between the thresholds never flap', () => {
 test('the phone floor keeps resolution at 2x or more at every level', () => {
   for (const q of QUALITY_LEVELS) assert.ok(Math.max(2, dprFor(390, 844, 3) * q.res) >= 2);
   assert.ok(QUALITY_LEVELS.at(-1).res < 1, 'last level must trade resolution');
-  assert.ok(QUALITY_LEVELS.findIndex(q => q.res < 1) > QUALITY_LEVELS.findIndex(q => !q.soft), 'shadows are cheapened before resolution');
+  assert.ok(QUALITY_LEVELS.findIndex(q => q.res < 1) > QUALITY_LEVELS.findIndex(q => q.shadowMap < QUALITY_LEVELS[0].shadowMap), 'shadows are cheapened before resolution');
+});
+
+// a level change must never touch what shaders are compiled from (shadow filter type, env map...):
+// recompiling every material froze the page for whole seconds on each step of the ladder
+test('changing quality level never forces a shader recompile', () => {
+  const SHADER_KEYS = ['soft', 'shadowType', 'env'];
+  for (const q of QUALITY_LEVELS) for (const k of SHADER_KEYS) assert.equal(q[k], QUALITY_LEVELS[0][k], `level ${QUALITY_LEVELS.indexOf(q)} changes "${k}"`);
 });

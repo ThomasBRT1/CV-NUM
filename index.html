@@ -391,15 +391,15 @@ const Story = (() => {
 
   /* Render quality. Resolution comes from a pixel budget, so phones draw near native size (sharp
      conveyors) at about the cost of a desktop frame. When frames run slow, cheap-to-lose costs go
-     first (soft shadows, shadow resolution); resolution goes last. Quality comes back when frames are fast. */
+     first (shadow resolution); resolution goes last. Quality comes back when frames are fast. A level never changes
+     anything shaders are compiled from (shadow filter, env map): recompiling every material freezes the page. */
   const PIXEL_BUDGET = 2.8e6;
   const dprFor = (w, h, devDpr) => Math.min(devDpr, Math.max(1.75, Math.sqrt(PIXEL_BUDGET / Math.max(1, w * h))));
   const QUALITY_LEVELS = [
-    { soft: true,  shadowMap: 2048, res: 1 },
-    { soft: false, shadowMap: 2048, res: 1 },
-    { soft: false, shadowMap: 1024, res: 1 },
-    { soft: false, shadowMap: 1024, res: .85 },
-    { soft: false, shadowMap: 1024, res: .7 },
+    { shadowMap: 2048, res: 1 },
+    { shadowMap: 1024, res: 1 },
+    { shadowMap: 1024, res: .85 },
+    { shadowMap: 1024, res: .7 },
   ];
   const SLOW_MS = 22, FAST_MS = 15, DOWN_AFTER = 500, UP_AFTER = 2000;
   // quality(state, frameMs) → state: smoothed frame time with hysteresis, one level per step.
@@ -568,8 +568,10 @@ function initScene() {
   renderer.toneMappingExposure = 1.0;
   renderer.setClearColor(0x07080a, 1);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false;   // the sun never moves: shadows are refreshed every other frame in frame()
+  // filter chosen once (changing it later recompiles every shader): soft on low-density screens, plain PCF at 2x and up
+  renderer.shadowMap.type = DEV_DPR < 2 ? T.PCFSoftShadowMap : T.PCFShadowMap;
+  // shadows are refreshed every frame: refreshing them every other frame made frame costs alternate heavy/light,
+  // which shows as judder (frames alternating between one and two display refreshes)
   const scene = new T.Scene();
   let stat = new T.Group();            // everything that never moves: merged into a few meshes at the end
   scene.add(stat);
@@ -2568,14 +2570,10 @@ function initScene() {
   // adapter: apply a quality level to the renderer, shadows and point size
   let qst, qLevel = 0;
   function applyQuality(level) {
-    const Q = Story.QUALITY_LEVELS[level], prev = Story.QUALITY_LEVELS[qLevel];
+    const Q = Story.QUALITY_LEVELS[level];
     const base = Story.dprFor(W, H, DEV_DPR), floor = W < 600 ? Math.min(DEV_DPR, 2) : 1;
     const next = Math.min(base, Math.max(floor, base * Q.res));
     if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); cloudU.uSize.value = PT() * dpr; }
-    if (Q.soft !== prev.soft) {
-      renderer.shadowMap.type = Q.soft ? T.PCFSoftShadowMap : T.PCFShadowMap;
-      scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
-    }
     if (Q.shadowMap !== sun.shadow.mapSize.x) {
       sun.shadow.mapSize.set(Q.shadowMap, Q.shadowMap);
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
@@ -2614,7 +2612,7 @@ function initScene() {
     cam.updateProjectionMatrix();
   }
   const hero = $('hero'), stage = $('stage'), hudTop = $('hudTop'), hudBot = $('hudBot'), rulerEl = $('ruler');
-  let running = !RM, last = 0, rs = 0, started = false, lastOp = -1, shadowTick = 0;
+  let running = !RM, last = 0, rs = 0, started = false, lastOp = -1;
   const pauseBtn = $('pause');
   pauseBtn.textContent = running ? 'Pause' : 'Lancer la ligne';
   pauseBtn.onclick = () => { running = !running; pauseBtn.textContent = running ? 'Pause' : 'Reprendre'; };
@@ -2637,7 +2635,6 @@ function initScene() {
     last = now;
     // adaptive quality (Story.quality): two-way, resolution is the last thing given up
     if (raw > 0 && raw < .5) { qst = Story.quality(qst, raw * 1000); if (qst.level !== qLevel) applyQuality(qst.level); }
-    renderer.shadowMap.needsUpdate = renderer.shadowMap.needsUpdate || (++shadowTick & 1) === 0;
     const sy = scrollY;
     if (sy > heroH - innerHeight * .15) return;            // scene hidden under the next section
     const r = clamp(sy / Math.max(1, heroH - innerHeight));
