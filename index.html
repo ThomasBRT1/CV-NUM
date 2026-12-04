@@ -893,22 +893,23 @@ function initScene() {
   inst(new T.BoxGeometry(.05, 1.42, .05), inox, posts);
   inst(new T.BoxGeometry(.05, .05, .26), inox, arms);
   function placeT(g, s) { const q = at(s); g.position.set(q.x, 0, q.z); g.rotation.y = yaw(q); return g; }
-  function gearmotor(p, x, z, ry) {
+  // head drive: gearbox on the head shaft at the discharge end (it pulls the belt), motor body running back upstream (local -x);
+  // the output shaft points to local -z, or +z with sh = -1
+  function gearmotor(p, x, z, ry, yc = TOP - .2, sh = 1) {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; p.add(g);
-    box(.6, .6, .5, motorM, 0, TOP - .2, 0, g);
-    cylX(.27, .95, motorM, -.8, TOP - .2, 0, g);
-    for (let i = 0; i < 6; i++) cylX(.3, .03, brushed, -.45 - i * .13, TOP - .2, 0, g);
-    cylX(.24, .16, plastic, -1.35, TOP - .2, 0, g);
-    box(.32, .2, .3, motorM, -.75, TOP + .15, 0, g);
-    cylZ(.06, .5, inox, 0, TOP - .2, -.3, g, 12);
+    box(.6, .6, .5, motorM, 0, yc, 0, g);
+    cylX(.27, .95, motorM, -.8, yc, 0, g);
+    for (let i = 0; i < 6; i++) cylX(.3, .03, brushed, -.45 - i * .13, yc, 0, g);
+    cylX(.24, .16, plastic, -1.35, yc, 0, g);
+    box(.32, .2, .3, motorM, -.75, yc + .35, 0, g);
+    cylZ(.06, .5, inox, 0, yc, -.3 * sh, g, 12);
   }
   for (const s of [0, LEN]) {
     const g = placeT(new T.Group(), s); g.position.y = TOP - .17; stat.add(g);
     cylZ(.19, BW + .14, inox, 0, 0, 0, g);
     box(.06, .4, BW + .28, inox, 0, -.05, 0, g);
   }
-  { const g = placeT(new T.Group(), LEN); stat.add(g); gearmotor(g, -.1, -1.2, Math.PI); }
-  { const g = placeT(new T.Group(), 20.0); stat.add(g); gearmotor(g, 0, -1.2, Math.PI); }
+  { const g = placeT(new T.Group(), LEN); stat.add(g); gearmotor(g, -.3, -1.2, 0, TOP - .2, -1); }
 
   /* ---------- continuous line: bottles never stop ---------- */
   const V = 1.35, P = 3.0, TC = P / V;          // belt speed, pitch, cycle time
@@ -1348,7 +1349,8 @@ function initScene() {
   }
   for (const [x, z] of [[IN.fx + .4, CZI - 2.2], [IN.fx + .4, CZI + 2.2], [-17.6, CZI - .95], [-17.6, CZI + .95]]) box(.05, 1.42, .05, inox, x, TOP + .63, z);
   box(.06, .55, 5.0, inox, IN.x0 + .03, TOP + .3, CZI);
-  gearmotor(stat, IN.x0 + .2, CZI - 3.1, Math.PI);
+  gearmotor(stat, IN.fx + .3, CZI - 3.1, 0, TOP - .2, -1);   // drop table belt: head at the table exit
+  gearmotor(stat, IN.x1 - .3, CZI + 3.1, 0);                 // aligner belt: head at the aligner exit
   // outfeed: parallel transfer off the line, single-file pick conveyor, pitch screw, end stop; the robot picks four in line
   const XP0 = OUT.ex + 1.5 * D, SX0 = XP0 - 5 * D;         // front bottle against the stop, screw entry
   {
@@ -1366,7 +1368,7 @@ function initScene() {
       cyl(.14, .06, plastic, x, .03, PZ + sd * (W / 2 - .05), stat, 12);
     }
     box(18.25 - x0, .03, PZ - LZ - BW / 2 - W / 2 + .02, inox, (x0 + 18.25) / 2, TOP - .015, (LZ + BW / 2 + PZ - W / 2) / 2);   // dead plate
-    gearmotor(stat, x0 + .3, PZ + 1.0, Math.PI);
+    gearmotor(stat, x1 - .3, PZ + 1.0, 0);
     // guides: straight outer rail, inner rail along the transfer diagonal then straight up to the screw
     for (const y of [TOP + .38, TOP + 1.3]) {
       box(len, .05, .04, inox, cx, y, PZ + .52);
@@ -1964,7 +1966,7 @@ function initScene() {
   const whiteP = M(0xeef0f2, { roughness: .5 }), seamP = M(0xb9bfc5, { roughness: .6 });
 
   // straight belt between two points on its top surface (works for inclines)
-  function belt3(A, B, w, mat, legs = true) {
+  function belt3(A, B, w, mat, legs = true, drv = -1) {
     const a = new T.Vector3(...A), b = new T.Vector3(...B), d = b.clone().sub(a), L = d.length();
     const g = new T.Group(); g.position.copy(a).add(b).multiplyScalar(.5);
     g.rotation.order = 'YZX'; g.rotation.y = Math.atan2(-d.z, d.x); g.rotation.z = Math.asin(d.y / L);
@@ -1975,6 +1977,7 @@ function initScene() {
     for (const sd of [-1, 1]) { box(L + .1, .3, .07, inox, 0, -.15, sd * (w / 2 + .04), g); box(L, .04, .05, plastic, 0, -.27, sd * (w / 2 + .08), g); }
     box(L, .05, w - .1, plastic, 0, -.3, 0, g);
     for (const x of [-L / 2, L / 2]) cylZ(.13, w + .06, brushed, x, -.14, 0, g, 18);
+    if (drv) gearmotor(g, L / 2 - .3, drv * (w / 2 + .45), 0, -.14, drv);   // head drive at B: pulls the belt
     if (!legs) return g;
     const hz = Math.hypot(d.x, d.z), nx = -d.z / hz, nz = d.x / hz, n = Math.max(1, Math.round(L / 2.6));
     for (let i = 0; i <= n; i++) {
@@ -2002,7 +2005,7 @@ function initScene() {
 
   /* 2. sheeter: three gauging stations, flour duster */
   const SHEET_W = 1.9;
-  belt3([XSHEET, TOP, ZL], [XCUT, TOP, ZL], 2.1, mV2);
+  belt3([XSHEET, TOP, ZL], [XCUT, TOP, ZL], 2.1, mV2, true, 1);
   {
     const pg = new T.PlaneGeometry(XCUT - XSHEET, SHEET_W), uv = pg.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (XCUT - XSHEET));
@@ -2025,7 +2028,6 @@ function initScene() {
     rollerZ(x, 1.82, ZL, .09, 2.0, plastic);
     for (const sd of [-1, 1]) box(.08, 1.6, .08, inox, x, 1.4, ZL + sd * 1.15);
   }
-  gearmotor(stat, XSHEET + 5.5, ZL - 1.6, Math.PI);
 
   /* 3. rotary triangle cutter */
   const cutTex = canvasTex(128, 64, (g, w, h) => {
@@ -2216,7 +2218,7 @@ function initScene() {
   const pullBelts = canvasTex(16, 16, g => { g.fillStyle = '#23272c'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#3d434a'; g.fillRect(0, 0, 16, 4); });
 
   /* 8. bag outfeed, packing table, carton conveyor through a strip curtain */
-  belt3([WX, TOP, WZ - .6], [WX, TOP, 3.4], .8, mVB);
+  belt3([WX, TOP, WZ - .6], [WX, TOP, 3.4], .8, mVB, true, 1);
   belt3([21.6, TOP, 3.0], [28.3, TOP, 3.0], .8, mVB);
   {
     box(1.0, .06, 1.2, inox, CX, TOP - .03, CZ);
