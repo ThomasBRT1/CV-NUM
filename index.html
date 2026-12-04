@@ -390,19 +390,19 @@ const Story = (() => {
     };
   }
 
-  /* Render quality. Resolution comes from a pixel budget, so phones draw near native size (sharp
-     conveyors) at about the cost of a desktop frame. When frames run slow, cheap-to-lose costs go
+  /* Render quality. Resolution comes from one pixel budget for every screen: phones draw near native size
+     (sharp conveyors), large or high-density desktop screens draw no more pixels than a phone (1x is the floor). When frames run slow, cheap-to-lose costs go
      first (shadow resolution); resolution goes last. Quality comes back when frames are fast. A level never changes
      anything shaders are compiled from (shadow filter, env map): recompiling every material freezes the page. */
   const PIXEL_BUDGET = 2.8e6;
-  const dprFor = (w, h, devDpr) => Math.min(devDpr, Math.max(1.75, Math.sqrt(PIXEL_BUDGET / Math.max(1, w * h))));
+  const dprFor = (w, h, devDpr) => Math.min(devDpr, Math.max(1, Math.sqrt(PIXEL_BUDGET / Math.max(1, w * h))));
   const QUALITY_LEVELS = [
     { shadowMap: 2048, res: 1 },
     { shadowMap: 1024, res: 1 },
     { shadowMap: 1024, res: .85 },
     { shadowMap: 1024, res: .7 },
   ];
-  const SLOW_MS = 22, FAST_MS = 15, DOWN_AFTER = 500, UP_AFTER = 2000;
+  const SLOW_MS = 19, FAST_MS = 14, DOWN_AFTER = 500, UP_AFTER = 2000;
   // quality(state, frameMs) → state: smoothed frame time with hysteresis, one level per step.
   function quality(st, ms) {
     if (!st) return { level: 0, avg: ms, slow: 0, fast: 0 };
@@ -413,7 +413,7 @@ const Story = (() => {
     return { level, avg, slow, fast };
   }
 
-  return { PLANT, SX0, SX1, PHASES, story, scanState, dprFor, quality, QUALITY_LEVELS };
+  return { PLANT, SX0, SX1, PHASES, story, scanState, dprFor, quality, QUALITY_LEVELS, PIXEL_BUDGET };
 })();
 </script>
 <script>
@@ -559,18 +559,18 @@ function fail() { failed = true; foot.textContent = "L'animation n'a pas pu se c
 function initScene() {
   const T = THREE;
   const canvas = $('gl');
-  // MSAA only on low-density screens: at 2x and above, native resolution already smooths the edges
+  // MSAA only where the budget leaves a low resolution: from 1.5x up, resolution already smooths the edges
   const DEV_DPR = devicePixelRatio || 1;
-  const renderer = new T.WebGLRenderer({ canvas, antialias: DEV_DPR < 2, powerPreference: 'high-performance' });
   let dpr = Story.dprFor(innerWidth, innerHeight, DEV_DPR);
+  const renderer = new T.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
   renderer.setPixelRatio(dpr);
   renderer.outputEncoding = T.sRGBEncoding;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.setClearColor(0x07080a, 1);
   renderer.shadowMap.enabled = true;
-  // filter chosen once (changing it later recompiles every shader): soft on low-density screens, plain PCF at 2x and up
-  renderer.shadowMap.type = DEV_DPR < 2 ? T.PCFSoftShadowMap : T.PCFShadowMap;
+  // one filter on every screen, chosen once (changing it later recompiles every shader); soft PCF cost desktops far more
+  renderer.shadowMap.type = T.PCFShadowMap;
   // shadows are refreshed every frame: refreshing them every other frame made frame costs alternate heavy/light,
   // which shows as judder (frames alternating between one and two display refreshes)
   const scene = new T.Scene();

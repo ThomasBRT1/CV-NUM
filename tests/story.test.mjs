@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const src = html.match(/<script id="story">([\s\S]*?)<\/script>/);
 assert.ok(src, 'index.html must contain <script id="story">');
-const { story, scanState, PLANT, SX0, SX1, dprFor, quality, QUALITY_LEVELS } = new Function(src[1] + '\nreturn Story;')();
+const { story, scanState, PLANT, SX0, SX1, dprFor, quality, QUALITY_LEVELS, PIXEL_BUDGET } = new Function(src[1] + '\nreturn Story;')();
 
 const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg}: ${a} != ${b}`);
 const RS = Array.from({ length: 1001 }, (_, i) => i / 1000);
@@ -106,11 +106,20 @@ test('on the mirrored line, solid clip, cloud cut and beam share one world x', (
 /* ---------- render quality: pixel budget and two-way ladder ---------- */
 const run = (st, ms, n) => { for (let i = 0; i < n; i++) st = quality(st, ms); return st; };
 
-test('pixel budget: phones render near native, desktop keeps its 1.75 cap', () => {
+test('pixel budget: phones render near native, desktops share the same budget', () => {
   assert.ok(dprFor(390, 844, 3) >= 2.8, `phone got ${dprFor(390, 844, 3)}`);
-  assert.equal(dprFor(1280, 760, 1.75), 1.75);
-  assert.equal(dprFor(1280, 760, 2), 1.75);
+  assert.ok(dprFor(1440, 900, 2) > 1.4 && dprFor(1440, 900, 2) < 1.5, `laptop got ${dprFor(1440, 900, 2)}`);
   assert.equal(dprFor(1920, 1080, 1), 1);
+});
+
+// desktop screens were drawing 1.4 to 2.3 times the phone's pixels (plus MSAA and soft shadows), so the
+// computer version ran less smoothly than the phone: no screen may draw more than the budget, except at 1x
+test('no screen draws more than the pixel budget (1x is the floor)', () => {
+  for (const [w, h, d] of [[390, 844, 3], [430, 932, 3], [1280, 760, 2], [1440, 900, 2], [1536, 864, 1.25], [1920, 1080, 1.5], [1920, 1080, 2], [2560, 1440, 1]]) {
+    const r = dprFor(w, h, d), px = w * h * r * r;
+    assert.ok(r >= 1 && r <= d, `${w}x${h}@${d}: dpr ${r}`);
+    assert.ok(px <= Math.max(PIXEL_BUDGET * 1.001, w * h), `${w}x${h}@${d} draws ${(px / 1e6).toFixed(2)} Mpx`);
+  }
 });
 
 test('sustained slow frames step down one level at a time and stop at the last level', () => {
