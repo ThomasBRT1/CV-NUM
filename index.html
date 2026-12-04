@@ -1266,28 +1266,28 @@ function initScene() {
     box(.08, .08, .08, LED, x, 2.36, z);
   }
   // infeed cell
-  fence(-32.6, 5.0, -23.6, 5.0); fence(-32.6, 5.0, -32.6, -9.8);
-  fence(-32.6, -9.8, -31.1, -9.8); fence(-24.1, -9.8, -23.6, -9.8);
+  fence(-33.4, 5.0, -23.6, 5.0); fence(-33.4, 5.0, -33.4, -9.8);
+  fence(-33.4, -9.8, -31.1, -9.8); fence(-24.1, -9.8, -23.6, -9.8);
   fence(-23.6, 5.0, -23.6, -2.3); fence(-23.6, -8.1, -23.6, -9.8);
   curtain(-31.1, -9.8); curtain(-24.1, -9.8);
   // outfeed cell
-  fence(23.6, -5.0, 33.6, -5.0); fence(33.6, -5.0, 33.6, 9.8);
-  fence(33.6, 9.8, 32.9, 9.8); fence(26.3, 9.8, 23.6, 9.8);
+  fence(23.6, -5.0, 35.0, -5.0); fence(35.0, -5.0, 35.0, 9.8);
+  fence(35.0, 9.8, 32.9, 9.8); fence(26.3, 9.8, 23.6, 9.8);
   fence(23.6, -5.0, 23.6, 2.3); fence(23.6, 8.1, 23.6, 9.8);
   curtain(32.9, 9.8); curtain(26.3, 9.8);
   cabinet(stat, 1.8, 2.6, .7, -29.0, 5.9, 0); stackLight(stat, -28.3, 2.74, 5.9);
   cabinet(stat, 1.8, 2.6, .7, 30.0, -5.9, Math.PI); stackLight(stat, 29.3, 2.74, -5.9);
 
-  // tier-sheet racks: the infeed robot stacks the sheets it lifts off between layers, the outfeed robot takes them from here
-  const RK_IN = { x: -29.4, z: 2.1 }, RK_OUT = { x: 29.4, z: -2.1 }, RK_Y = .4, SHT = .03, RK_BASE = 4, RK_K = 16;
+  // tier-sheet racks, out of the arm's sweep: the infeed robot stacks the sheets it lifts off between layers, the outfeed robot takes them from here
+  const RK_IN = { x: -30.0, z: .4 }, RK_OUT = { x: 31.8, z: -.4 }, RK_Y = 1.3, SHT = .03, RK_BASE = 4, RK_K = 16;
   function rack(rk) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      box(.16, .3, .16, safety, rk.x + sx * 2.6, .15, rk.z + sz * 2.0);
+      box(.16, RK_Y - .1, .16, safety, rk.x + sx * 2.6, (RK_Y - .1) / 2, rk.z + sz * 2.0);
       // corner guides (L angles) keep the stack square
       box(.07, 1.5, .32, alu, rk.x + sx * 2.92, RK_Y + .75, rk.z + sz * 2.22);
       box(.32, 1.5, .07, alu, rk.x + sx * 2.72, RK_Y + .75, rk.z + sz * 2.42);
     }
-    for (const sz of [-1, 1]) box(5.6, .1, .12, safety, rk.x, .32, rk.z + sz * 2.0);
+    for (const sz of [-1, 1]) { box(5.6, .1, .12, safety, rk.x, RK_Y - .12, rk.z + sz * 2.0); box(5.4, .08, .1, safety, rk.x, .3, rk.z + sz * 2.0); }
     box(5.8, .06, 4.8, alu, rk.x, RK_Y - .03, rk.z);
     const stack = new T.Mesh(boxG(5.6, 1, 4.6), card); stack.castShadow = stack.receiveShadow = true; scene.add(stack);
     stack.position.set(rk.x, 0, rk.z);
@@ -1456,12 +1456,14 @@ function initScene() {
     const a = tr[i], b = tr[i + 1], e = ease(clamp((u - a[0]) / (b[0] - a[0])));
     HQ.x = lerp(a[1], b[1], e); HQ.y = lerp(a[2], b[2], e); HQ.z = lerp(a[3], b[3], e);
   }
-  // infeed: sheet lifted off the pallet at tPlace(row 4) + IN_SP, dropped on the rack at + IN_SD
-  const IN_SP = 1.45, IN_SD = 3.2, IN_SW = ROWT - IN_CYC + 2.3;
+  // The sheet (5.6 x 4.6) must never pass over the robot column, where the arm rises: the robot carries it
+  // along z = pallet row (dz > 3.7 from the base) or x = rack (dx > 4.2), never across the corner between them.
+  // infeed: from the release of row 4 to the release of row 5 (one ROWT): sheet to the rack, then row 5, faster
+  const IN_SP = 1.45, IN_SD = 3.65, IN_G5 = 6.2;
   const inSheets = tt => Math.floor((tt + TC - IN_SD - 2 * ROWT) / (10 * ROWT));   // last pallet whose sheet is on the rack
   const inStack = tt => RK_BASE + mod(inSheets(tt), RK_K) + 1;
-  // outfeed: sheet taken from the rack at pick(row 4) + OUT_SP, laid on the pallet at + OUT_SL
-  const OUT_S0 = 4.65, OUT_SP = OUT_S0 - 1.1 + 1.55, OUT_SL = OUT_S0 - 1.1 + 3.25, OUT_SW = ROWT - OUT_S0 + .7;
+  // outfeed: from the lift of row 4 off the table (pick) to the descent onto row 5: row 4 faster, then the sheet
+  const OUT_P4 = 1.75, OUT_SP = 3.85, OUT_SL = 5.85, OUT_SW = ROWT + .7 - 1.1;
   const outSheets = tt => Math.floor((tt - pick(4) - OUT_SP) / (10 * ROWT));         // last pallet whose sheet left the rack
   const outStack = tt => RK_BASE + RK_K - 1 - mod(outSheets(tt), RK_K);
 
@@ -1469,16 +1471,19 @@ function initScene() {
     const r = Math.floor((tt + TC + IN_CYC) / ROWT) + 2;
     const cs = tPlace(r) - IN_CYC, u = tt - cs, idx = mod(r, 10);
     HQ.r = r; HQ.u = u; HQ.z = CZI;
-    if ((idx === 4 && u >= IN_CYC) || (idx === 5 && u < 2.3)) {
+    if ((idx === 4 && u >= IN_CYC) || (idx === 5 && u < IN_CYC)) {
       const r4 = idx === 4 ? r : r - 1, s = tt - tPlace(r4);
-      const ry = rackTop(inStack(tPlace(r4) + IN_SD - .01)) + SH, px5 = IN.px + 2 * D;
-      kf([[0, IN.xp, TOP + HOFF, CZI], [.3, IN.xp, SY, CZI], [1.1, IN.px, SY, CZI], [1.4, IN.px, PSY, CZI], [1.65, IN.px, PSY, CZI],
-        [1.95, IN.px, SY, CZI], [2.85, RK_IN.x, SY, RK_IN.z], [3.15, RK_IN.x, ry, RK_IN.z], [3.35, RK_IN.x, ry, RK_IN.z],
-        [3.6, RK_IN.x, SY, RK_IN.z], [4.6, px5, SY, CZI], [IN_SW, px5, L1Y + HOFF, CZI]], s);
-      HQ.closed = HQ.sheet = s >= IN_SP && s < IN_SD;
+      const ry = rackTop(inStack(tPlace(r4) + IN_SD - .01)) + SH, px5 = IN.px + 2 * D, RX = RK_IN.x, CY = L1Y + 2.15 + .3 + HOFF;
+      kf([[0, IN.xp, TOP + HOFF, CZI], [.3, IN.xp, SY, CZI], [1.1, IN.px, SY, CZI], [1.4, IN.px, PSY, CZI], [1.6, IN.px, PSY, CZI],
+        [1.9, IN.px, SY, CZI], [2.4, RX, SY, CZI], [3.2, RX, SY, RK_IN.z], [3.55, RX, ry, RK_IN.z], [3.75, RX, ry, RK_IN.z],
+        [4.1, RX, SY, RK_IN.z], [4.95, RX, SY, CZI], [5.7, px5, SY, CZI], [6.1, px5, L1Y + HOFF, CZI], [6.35, px5, L1Y + HOFF, CZI],
+        [6.75, px5, CY, CZI], [7.85, IN.xp, CY, CZI], [8.45, IN.xp, TOP + HOFF, CZI], [ROWT, IN.xp, TOP + HOFF, CZI]], s);
+      HQ.sheet = s >= IN_SP && s < IN_SD;
+      HQ.closed = HQ.sheet || (s > 6.15 && s < ROWT - .15);
+      HQ.carry = s >= IN_G5; HQ.next = r4 + (s >= IN_G5 ? 2 : 1);
       return HQ;
     }
-    HQ.sheet = false;
+    HQ.sheet = false; HQ.carry = u >= IN_GRIP && u < IN_CYC; HQ.next = u < IN_GRIP ? r : r + 1;
     const px = IN.px + (2 - idx % 5) * D, by = idx < 5 ? L2Y : L1Y;
     let x = IN.xp, y = HC;
     if (u < 1.6) x = lerp(IN.xp, px, ease(u / 1.6));
@@ -1497,16 +1502,20 @@ function initScene() {
     const r = Math.floor((tt - k0) / ROWT);
     const co = pick(r) - 1.1, u = tt - co, idx = mod(r, 10);
     HQ.r = r; HQ.u = u; HQ.z = CZO;
-    if ((idx === 4 && u >= OUT_S0) || (idx === 5 && u < .7)) {
-      const r4 = idx === 4 ? r : r - 1, s = tt - (pick(r4) - 1.1 + OUT_S0);
-      const ry = rackTop(outStack(pick(r4) + OUT_SP - .01)) + SH, px4 = OUT.px - 2 * D;
-      kf([[0, px4, L1Y + HOFF, CZO], [.3, px4, SY, CZO], [1.2, RK_OUT.x, SY, RK_OUT.z], [1.5, RK_OUT.x, ry, RK_OUT.z], [1.7, RK_OUT.x, ry, RK_OUT.z],
-        [2.0, RK_OUT.x, SY, RK_OUT.z], [2.9, OUT.px, SY, CZO], [3.2, OUT.px, PSYO, CZO], [3.4, OUT.px, PSYO, CZO],
-        [3.7, OUT.px, SY, CZO], [4.4, OUT.ex, TOP + HOFF + .6, CZO], [OUT_SW, OUT.ex, TOP + HOFF, CZO]], s);
-      HQ.closed = HQ.sheet = s >= 1.55 && s < 3.25;
+    if ((idx === 4 && u >= 1.1) || (idx === 5 && u < .7)) {
+      const r4 = idx === 4 ? r : r - 1, s = tt - pick(r4);
+      const ry = rackTop(outStack(pick(r4) + OUT_SP - .01)) + SH, px4 = OUT.px - 2 * D, RX = RK_OUT.x, HH = TOP + HOFF + .6;
+      const CY = L1Y + 2.41 + .3 + HOFF;                    // full bottles clear the capped bottom layer
+      kf([[0, OUT.ex, TOP + HOFF, CZO], [.5, OUT.ex, CY, CZO], [1.1, px4, CY, CZO], [1.6, px4, L1Y + HOFF, CZO], [1.8, px4, L1Y + HOFF, CZO],
+        [2.05, px4, SY, CZO], [2.6, RX, SY, CZO], [3.45, RX, SY, RK_OUT.z], [3.8, RX, ry, RK_OUT.z], [4.0, RX, ry, RK_OUT.z],
+        [4.35, RX, SY, RK_OUT.z], [5.2, RX, SY, CZO], [5.5, OUT.px, SY, CZO], [5.8, OUT.px, PSYO, CZO], [6.0, OUT.px, PSYO, CZO],
+        [6.25, OUT.px, SY, CZO], [7.1, OUT.ex, HH, CZO], [ROWT - 1.1, OUT.ex, HH, CZO], [OUT_SW, OUT.ex, TOP + HOFF, CZO]], s);
+      HQ.sheet = s >= OUT_SP && s < OUT_SL;
+      HQ.closed = HQ.sheet || s < OUT_P4 - .05;
+      HQ.carry = s < OUT_P4 && idx === 4; HQ.placed = idx === 4 && s >= OUT_P4;
       return HQ;
     }
-    HQ.sheet = false;
+    HQ.sheet = false; HQ.carry = u >= 1.0 && u < 4.65; HQ.placed = u >= 4.65;
     const px = OUT.px + (2 - idx % 5) * D, by = idx < 5 ? L1Y : L2YO, HH = TOP + HOFF + .6;
     let x = OUT.ex, y = HH;
     if (u < .7) y = lerp(HH, TOP + HOFF, ease(u / .7));
@@ -1594,11 +1603,10 @@ function initScene() {
     sheetIn.visible = H.sheet;
     if (H.sheet) sheetIn.position.set(H.x, H.y - SH, H.z);
     rackIn(inStack(t));
-    const carrying = H.u >= IN_GRIP && H.u < IN_CYC;
-    if (carrying) for (let l = 0; l < 4; l++) bottle(H.x, H.y - HOFF, laneZ(CZI, l), 0, 0, null, 0);
+    if (H.carry) for (let l = 0; l < 4; l++) bottle(H.x, H.y - HOFF, laneZ(CZI, l), 0, 0, null, 0);
     // infeed pallet: rows not yet gripped; empty pallet leaves, full one comes in
     {
-      const rN = H.u < IN_GRIP ? H.r : H.r + 1;              // next row to grip
+      const rN = H.next;                                     // next row to grip
       let off = 0, showRows = true, cyc = Math.floor(rN / 10);
       if (mod(rN, 10) === 0) {
         const G = tPlace(rN - 1) - IN_CYC + IN_GRIP;        // moment the last row was gripped
@@ -1635,9 +1643,9 @@ function initScene() {
     sheetOut.visible = O.sheet;
     if (O.sheet) sheetOut.position.set(O.x, O.y - SH, O.z);
     rackOut(outStack(t));
-    if (O.u >= 1.0 && O.u < 4.65) for (let l = 0; l < 4; l++) bottle(O.x, O.y - HOFF, laneZ(CZO, l), 0, 1, FULLCAP, 1);
+    if (O.carry) for (let l = 0; l < 4; l++) bottle(O.x, O.y - HOFF, laneZ(CZO, l), 0, 1, FULLCAP, 1);
     {
-      const rLast = O.u >= 4.65 ? O.r : O.r - 1;            // last row on the pallet
+      const rLast = O.placed ? O.r : O.r - 1;               // last row on the pallet
       let off = 0, first = Math.floor(rLast / 10) * 10, last = rLast;
       if (mod(rLast, 10) === 9) {
         const Hh = pick(rLast) + REL, e = t - Hh;
