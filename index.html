@@ -323,12 +323,34 @@ p.mail{margin:0}
     </section>
 
     <footer class="foot2 mono">
-      <span>© 2026 Thomas Brault</span>
+      <span>© 2026 Thomas Brault · Mesure d'audience anonyme, sans cookie</span>
       <a href="#hero" id="toTop">Haut de page ↑</a>
     </footer>
   </div>
 </section>
 
+<script>
+/* audience: GoatCounter (open source, no cookies, no personal data, IPs never stored), only on the published site.
+   ?src=qr (QR code scanned on the paper CV) or ?src=pdf (link clicked in the PDF) is counted as the visit's source,
+   then removed from the address bar so a shared link does not count as a scan. */
+{
+  const GC = '';                                   // GoatCounter code: the dashboard lives at https://<code>.goatcounter.com
+  const q = new URLSearchParams(location.search), src = q.get('src');
+  if (src) { q.delete('src'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); }
+  window.track = () => {};
+  if (GC && /\.github\.io$/.test(location.hostname)) {
+    window.goatcounter = { no_onload: true };
+    const s = document.createElement('script');
+    s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.dataset.goatcounter = `https://${GC}.goatcounter.com/count`;
+    s.onload = () => {
+      const gc = window.goatcounter;
+      gc.count({ path: location.pathname, referrer: src ? 'cv-' + src.replace(/[^a-z0-9-]/gi, '').slice(0, 20) : document.referrer });
+      window.track = name => gc.count({ path: name, title: name, event: true });
+    };
+    document.head.appendChild(s);
+  }
+}
+</script>
 <script id="story">
 /* Scroll story and scan: pure modules, no DOM or WebGL. Tested by tests/story.test.mjs. */
 const Story = (() => {
@@ -488,6 +510,8 @@ function exitLoader() {
     box.querySelector('.cline .masked').replaceWith(tel);
     box.querySelector('.reveal').remove(); box.querySelector('.note').remove();
     box.classList.add('open'); mail.focus({ preventScroll: true });
+    track('coordonnees-affichees');
+    mail.addEventListener('click', () => track('clic-email')); tel.addEventListener('click', () => track('clic-telephone'));
   });
   /* drifting dust behind the Parcours and Contact sections */
   const dust = (() => {
