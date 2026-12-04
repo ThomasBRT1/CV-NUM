@@ -186,7 +186,7 @@ p.mail{margin:0}
 <section id="hero">
   <div class="pin">
     <div id="stage">
-      <canvas id="gl" aria-label="Ligne d'embouteillage de vin animée en continu, de la palette de bouteilles vides à la palette de bouteilles remplies, bouchées et étiquetées"></canvas>
+      <canvas id="gl" aria-label="Ligne d'embouteillage de vin animée en continu, de la palette de bouteilles vides à la palette de bouteilles remplies, bouchées au liège, capsulées et étiquetées"></canvas>
     </div>
     <div class="ruler" id="ruler" aria-hidden="true"><div id="rulerIn"></div></div>
     <header class="hud top" id="hudTop">
@@ -624,8 +624,14 @@ function initScene() {
   const poly = M(0xe4f1fb, { transparent: true, opacity: .14, roughness: .04, metalness: 0, depthWrite: false, side: T.DoubleSide });
   const glassM = M(0xe7f2f6, { transparent: true, opacity: .3, roughness: .05, depthWrite: false });
   const fluid = M(0x58091b, { roughness: .06, metalness: 0, emissive: 0x12010a });   // red wine   // red wine
-  const capColor = 0x4a1019;   // burgundy screw cap
-  const capMat = M(capColor, { roughness: .32, metalness: .45 });
+  const capMat = M(0x4a1019, { roughness: .32, metalness: .45, side: T.DoubleSide });   // burgundy polylaminate capsule
+  const corkTex = canvasTex(64, 64, (g) => {
+    g.fillStyle = '#b98a55'; g.fillRect(0, 0, 64, 64);
+    let sd = 7; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 260; i++) { g.fillStyle = r() < .5 ? '#7d5530' : '#d3aa74'; g.fillRect(r() * 64, r() * 64, 1 + r() * 2, 1 + r() * 2); }
+  });
+  const corkMat = M(0xffffff, { map: corkTex, roughness: .95 });
+  const corkGeo = new T.CylinderGeometry(.17, .17, .31, 18);      // natural cork, sized to the neck bore
   const foam = M(0x33373c, { roughness: 1 });
   const wood = M(0xb98f5c, { roughness: .9 });
   const card = M(0xcdb98f, { roughness: .95 });
@@ -899,14 +905,15 @@ function initScene() {
     box(.06, .4, BW + .28, inox, 0, -.05, 0, g);
   }
   { const g = placeT(new T.Group(), LEN); stat.add(g); gearmotor(g, -.1, 1.2, 0); }
-  { const g = placeT(new T.Group(), 38.0); stat.add(g); gearmotor(g, 0, -1.2, Math.PI); }
+  { const g = placeT(new T.Group(), 20.0); stat.add(g); gearmotor(g, 0, -1.2, Math.PI); }
 
   /* ---------- continuous line: bottles never stop ---------- */
   const V = 1.35, P = 3.0, TC = P / V;          // belt speed, pitch, cycle time
   const Fs = 7.0, Fc = 7.6;                      // filler: nozzle A starts tracking at Fs
-  const Cs1 = 31.0, Cc = 34.2, WHEELS = [-1.2, .2, 1.6]; // capper: pick-off, centre, spindle wheels (local x)
-  const Vs = 48.6;                               // vision inspection
-  const Ls = 52.0, LW = 2.4;                     // labeller: peel edge and wrap length
+  const Ks = 33.6, Kc = 34.2;                    // corker: head A starts tracking at Ks, machine centre (return straight)
+  const Ds = 47.6, Hs0 = 48.8, Hs1 = 52.0;       // capsules: magazine pick-off, heat-shrink tunnel in / out
+  const Ls = 55.0, LW = 2.4;                     // labeller: peel edge and wrap length
+  const Vs = 60.0;                               // vision inspection
   function mach(s) { const S = placeT(new T.Group(), s), Dg = placeT(new T.Group(), s); stat.add(S); scene.add(Dg); return [S, Dg]; }
   function stackLight(p, x, y, z) {
     cyl(.03, .5, inox, x, y + .25, z, p, 8);
@@ -959,7 +966,7 @@ function initScene() {
     box(.05, .9, .05, inox, 0, TOP + .7, 1.02, g);
     cylZ(.07, .03, redM, 0, TOP + .95, .95, g, 16);
   }
-  [Fs - 4.4, Cs1 - 1.4, Vs - 1.2, Ls - 1.1, LEN - 1.4].forEach(sensor);
+  [Fs - 4.4, Ks - 3.0, Ds - 1.0, Hs1 + .6, Ls - 1.1, Vs - 1.2, LEN - 1.4].forEach(sensor);
 
   /* FILLER: tracking linear filler. Two nozzles ride a servo axis with the bottles, dive, fill, rise and return */
   const [F, FD] = mach(Fc);
@@ -1007,58 +1014,127 @@ function initScene() {
     cylX(.08, .24, motorM, x + .26, 4.24, 0, fBar, 12);
     cyl(.055, .7, inox, x, 3.8, 0, fBar, 14);
   }
-  const CH_XF = -4.2, CH_Y = 5.74, CH_R = .25, CH_Z = -1.15, CH_L = 7.0, CH_N = 46;
-  const chainM = new T.InstancedMesh(boxG(.17, .13, .26), plastic, CH_N);
-  chainM.castShadow = true; chainM.frustumCulled = false;
-  FD.add(chainM);
+  // cable/hose drag chain: fixed end at xf, moving end follows the carriage
+  function dragChain(p, xf, y, z, L, n) {
+    const R = .25, cm = new T.InstancedMesh(boxG(.17, .13, .26), plastic, n);
+    cm.castShadow = true; cm.frustumCulled = false; p.add(cm);
+    return xc => {
+      const xb = (L + xf + xc) / 2, low = xb - xf, arc = Math.PI * R;
+      for (let i = 0; i < n; i++) {
+        const l = (i + .5) / n * (L + arc);
+        let x, yy, a = 0;
+        if (l < low) { x = xf + l; yy = y; }
+        else if (l < low + arc) { const th = (l - low) / R - Math.PI / 2; x = xb + Math.cos(th) * R; yy = y + R + Math.sin(th) * R; a = th + Math.PI / 2; }
+        else { x = xb - (l - low - arc); yy = y + 2 * R; a = Math.PI; }
+        dummy.position.set(x, yy, z); dummy.rotation.set(0, 0, a); dummy.updateMatrix();
+        cm.setMatrixAt(i, dummy.matrix);
+      }
+      cm.instanceMatrix.needsUpdate = true;
+    };
+  }
+  const chainUpdate = dragChain(FD, -4.2, 5.74, -1.15, 7.0, 46);
   const streamMat = M(0x5cc9c1, { transparent: true, opacity: .8, roughness: .1 });
   const streamGeo = new T.CylinderGeometry(.035, .035, 1, 10); streamGeo.translate(0, -.5, 0);
   const streams = [0, 1].map(() => { const m = new T.Mesh(streamGeo, streamMat); m.visible = false; FD.add(m); return m; });
-  function chainUpdate(xc) {
-    const xb = (CH_L + CH_XF + xc) / 2, low = xb - CH_XF, arc = Math.PI * CH_R;
-    for (let i = 0; i < CH_N; i++) {
-      const l = (i + .5) / CH_N * (CH_L + arc);
-      let x, y, a = 0;
-      if (l < low) { x = CH_XF + l; y = CH_Y; }
-      else if (l < low + arc) { const th = (l - low) / CH_R - Math.PI / 2; x = xb + Math.cos(th) * CH_R; y = CH_Y + CH_R + Math.sin(th) * CH_R; a = th + Math.PI / 2; }
-      else { x = xb - (l - low - arc); y = CH_Y + 2 * CH_R; a = Math.PI; }
-      dummy.position.set(x, y, CH_Z); dummy.rotation.set(0, 0, a); dummy.updateMatrix();
-      chainM.setMatrixAt(i, dummy.matrix);
-    }
-    chainM.instanceMatrix.needsUpdate = true;
-  }
 
-  /* CAPPER: inline continuous capper. The bottle picks a cap from the chute, a skid seats it, three pairs of spindle wheels screw it; gripper belts hold the bottle */
-  const [C, CD] = mach(Cc);
-  guardFrame(C, [-2.7, 2.7], [-1.3, 1.3], 5.0, 3.7);
-  for (const z of [-.62, .62]) box(5.4, .18, .18, alu, 0, 4.35, z, C);
-  for (const x of [-2.7, 2.7]) box(.12, .12, 2.6, alu, x, 4.35, 0, C);
-  const discs = [];
-  for (const x of WHEELS) for (const sd of [-1, 1]) {
-    const z = sd * .62;
-    cyl(.15, .55, motorM, x, 3.95, z, C, 18);
-    box(.32, .08, .32, brushed, x, 3.64, z, C);
-    cyl(.04, .3, inox, x, 3.45, z, C, 8);
-    const d = new T.Group(); d.position.set(x, TOP + 2.24, z); CD.add(d);
-    cyl(.35, .12, rubber, 0, 0, 0, d, 32);
-    cyl(.1, .14, inox, 0, 0, 0, d, 16);
-    for (let i = 0; i < 4; i++) box(.18, .02, .04, brushed, Math.cos(i * 1.57) * .2, .07, Math.sin(i * 1.57) * .2, d).rotation.y = -i * 1.57;
-    discs.push([d, sd]);
-  }
-  box(1.5, .04, .34, inox, -2.25, TOP + 2.44, 0, C).rotation.z = -.06;
+  /* CORKER: linear tracking vacuum corker. Two heads ride a servo carriage with the bottles (one cycle every two bottles).
+     Each head: the centring bell comes down and seals on the neck, vacuum is drawn in the neck, four jaws squeeze the
+     cork below the bore, the plunger drives it flush, the jaws open, the head lifts and returns while the distributor
+     drops the next cork in. Side belts hold the bottles against the plunger force. */
+  const [K, KD] = mach(Kc);
+  const KL = 4.0, KA = Ks - Kc, KH = 5.6, PLG = .43;   // half length, head A start (local x), height, plunger stroke
+  guardFrame(K, [-KL, -1.4, 1.4, KL], [-1.3, 1.3], KH, 3.7);
+  // servo axis: beam, linear rail, servo motor, drag-chain tray
+  box(2 * KL, .26, .3, alu, 0, 5.05, -.62, K);
+  box(2 * KL - .2, .05, .1, inox, 0, 5.2, -.62, K);
+  for (const x of [-KL, 0, KL]) box(.1, .45, .1, alu, x, 5.4, -.62, K);
+  box(.4, .4, .4, motorM, KL - .3, 5.05, -1.0, K);
+  cylZ(.17, .5, motorM, KL - .3, 5.05, -1.45, K, 18);
+  box(.3, .3, .2, motorM, KL - .3, 5.05, -1.8, K);
+  box(2 * KL, .04, .38, alu, 0, 5.66, -1.15, K);
+  // cork distributor (indexing drum) on the frame top, fed by the tube from the vibratory bowl
+  const DX = -3.0, DZ = .75;
+  box(.7, .06, .7, alu, DX, 5.66, DZ, K);
+  for (const dx of [-.3, .3]) box(.06, .5, .06, alu, DX + dx, 5.4, DZ + .3, K);
+  cyl(.36, .5, inox, DX, 5.95, DZ, K, 28);
+  cyl(.4, .05, brushed, DX, 6.22, DZ, K, 28);
+  cyl(.12, .28, motorM, DX, 6.38, DZ, K, 16);
+  box(.16, .16, .12, plastic, DX + .38, 6.05, DZ, K); box(.04, .04, .02, LED, DX + .38, 6.05, DZ - .07, K);   // cork level sensor
+  tube([[DX, 5.7, DZ - .3], [DX + .2, 5.85, -.3], [-3.6, 5.95, -1.0], [-4.2, 6.0, -1.15]], .05, inox, K);
+  // vacuum manifold and hose to the carriage chain
+  box(.9, .2, .2, motorM, 1.4, 5.85, -.9, K);
+  for (let i = 0; i < 3; i++) cyl(.04, .12, inox, 1.1 + i * .3, 6.0, -.9, K, 8);
+  const kChain = dragChain(KD, -4.2, 5.74, -1.15, 7.4, 48);
+  // bottle hold-down belts along the whole tracking stroke
   const gripTex = canvasTex(32, 8, (g) => { g.fillStyle = '#3b4148'; g.fillRect(0, 0, 32, 8); g.fillStyle = '#23272c'; g.fillRect(0, 0, 8, 8); });
   gripTex.repeat.set(1 / .14, 1);
   const gripMat = M(0xffffff, { map: gripTex, roughness: .85, side: T.DoubleSide });
   for (const sd of [-1, 1]) {
-    vribbon(stadium(-1.9, 2.3, sd * .76, .18), TOP + .55, TOP + 1.1, gripMat, C, true);
-    for (const x of [-1.9, 2.3]) cyl(.17, .6, brushed, x, TOP + .82, sd * .76, C, 18);
-    box(4.2, .05, .42, alu, .2, TOP + .5, sd * .78, C);
-    cyl(.13, .4, motorM, 2.3, TOP + 1.33, sd * .76, C, 16);
+    vribbon(stadium(-3.6, 3.6, sd * .76, .18), TOP + .55, TOP + 1.1, gripMat, K, true);
+    for (const x of [-3.6, 3.6]) cyl(.17, .6, brushed, x, TOP + .82, sd * .76, K, 18);
+    for (const x of [-1.2, 1.2]) cyl(.1, .58, brushed, x, TOP + .82, sd * .84, K, 12);
+    box(7.4, .05, .42, alu, 0, TOP + .5, sd * .78, K);
+    cyl(.13, .4, motorM, 3.6, TOP + 1.33, sd * .76, K, 16);
   }
-  add(new T.TorusGeometry(.2, .025, 8, 24), plastic, 0, 4.6, 1.42, C);
-  cylZ(.03, .2, inox, 0, 4.6, 1.34, C, 8);
-  stackLight(C, 2.7, 5.05, 1.3);
-  // vibratory bowl inside the first bend
+  hmiOn(K, KL + .7, 4.2, -1.9, Math.PI * .85, [KL, 4.2, -1.3]);
+  stackLight(K, KL, KH + .05, 1.3);
+  cabinet(K, 1.6, 2.2, .6, 1.8, 2.25, Math.PI);
+  tube([[1.8, 2.34, 1.95], [1.8, 3.6, 1.5], [1.4, 5.7, -.6]], .04, tubeBlue, K);
+  // vacuum pump unit on the floor: motor, rotary-vane pump, filter jar, gauge, hose up to the manifold
+  {
+    const VX = -1.0, VZ = -2.45;
+    box(2.0, .1, 1.0, plastic, VX, .05, VZ, K);
+    cylX(.3, .9, motorM, VX - .55, .45, VZ, K, 20);
+    for (let i = 0; i < 6; i++) cylX(.33, .03, brushed, VX - .85 + i * .12, .45, VZ, K, 20);
+    cylX(.22, .1, plastic, VX - 1.05, .45, VZ, K, 16);
+    cylX(.36, .6, cabM, VX + .25, .47, VZ, K, 24);
+    box(.5, .14, .44, cabM, VX + .25, .86, VZ, K);
+    cyl(.13, .45, glassM, VX + .78, .55, VZ + .2, K, 16); cyl(.14, .06, inox, VX + .78, .8, VZ + .2, K, 16);
+    cylZ(.14, .05, M(0xf2f2f2), VX + .25, 1.12, VZ + .2, K, 20); cylZ(.15, .03, inox, VX + .25, 1.12, VZ + .18, K, 20);
+    tube([[VX + .78, .85, VZ + .2], [VX + .9, 2.4, VZ + .9], [1.0, 4.9, -1.3], [1.4, 5.75, -.95]], .06, rubber, K);
+  }
+  // moving carriage (dynamic): plate, rail block, valve island, chain arm
+  const kCar = new T.Group(); KD.add(kCar);
+  box(P + 1.2, .9, .08, alu, -P / 2, 4.55, -.42, kCar);
+  box(1.0, .36, .12, plastic, -P / 2, 5.05, -.5, kCar);
+  box(.9, .24, .16, motorM, -P / 2, 4.2, -.52, kCar);
+  for (let i = 0; i < 5; i++) box(.1, .1, .06, M(0x2f7fd0), -P / 2 - .36 + i * .18, 4.35, -.46, kCar);
+  box(.1, .95, .1, alu, -P / 2, 5.75, -.5, kCar);
+  box(.1, .1, .8, alu, -P / 2, 6.2, -.85, kCar);
+  const vacLed = glow(0x37c47a, 0);
+  const plungeGeo = new T.CylinderGeometry(.05, .05, 1, 12); plungeGeo.translate(0, -.5, 0);
+  const kHeads = [0, -P].map(hx => {
+    // fixed on the carriage: descent cylinder and guide bushings
+    box(.34, .1, .5, alu, hx, 5.3, -.2, kCar);
+    cyl(.13, .6, motorM, hx, 4.95, -.25, kCar, 16);
+    for (const dx of [-.28, .28]) box(.14, .16, .14, plastic, hx + dx, 4.62, -.3, kCar);
+    // head (moves down onto the neck)
+    const h = new T.Group(); h.position.x = hx; kCar.add(h);
+    cyl(.045, .9, inox, 0, 4.35, -.25, h, 10);
+    for (const dx of [-.28, .28]) cyl(.035, 1.3, inox, dx, 4.4, -.3, h, 10);
+    box(.9, .08, .9, alu, 0, 3.69, 0, h);                       // top plate
+    box(.9, .06, .9, alu, 0, 3.23, 0, h);                       // bottom plate
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(.09, .4, .09, alu, sx * .39, 3.46, sz * .39, h);
+    cyl(.12, .5, motorM, 0, 3.98, 0, h, 16);                    // plunger cylinder
+    cyl(.15, .06, brushed, 0, 4.25, 0, h, 16);
+    const jaws = [];
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a);
+      const j = box(.14, .32, .2, brushed, 0, 3.42, 0, h); j.rotation.y = -a;
+      const act = cylX(.06, .2, motorM, ca * .5, 3.42, sa * .5, h, 10); act.rotation.y = -a; act.rotation.z = Math.PI / 2;
+      jaws.push([j, ca, sa]);
+    }
+    add(new T.CylinderGeometry(.3, .27, .26, 24, 1, true), inoxDS, 0, 3.07, 0, h);   // centring / vacuum bell
+    add(new T.TorusGeometry(.235, .03, 8, 24), rubber, 0, 2.95, 0, h).rotation.x = Math.PI / 2;
+    cylX(.05, .22, inox, .38, 3.08, 0, h, 8);                   // vacuum port
+    tube([[.48, 3.08, 0], [.62, 3.5, -.1], [.5, 4.1, -.4]], .03, rubber, h);
+    const led = box(.05, .05, .05, vacLed, .36, 3.7, .36, h);
+    tube([[0, 3.62, .45], [0, 3.95, .7], [.25, 4.7, .75], [.3, 5.4, .2]], .06, inox, h);   // cork feed hose into the jaws
+    const cork = new T.Mesh(corkGeo, corkMat); cork.castShadow = true; h.add(cork);
+    const rod = new T.Mesh(plungeGeo, inox); rod.position.y = 3.73; h.add(rod);
+    return { h, jaws, cork, rod, led };
+  });
+  // vibratory bowl inside the first bend, fed by a storage hopper: it orients the corks into the feed tube
   const BC = new T.Vector3(6.1, 0, -2.6);
   cyl(.6, .06, plastic, BC.x, .03, BC.z);
   cyl(.17, 3.1, inox, BC.x, 1.6, BC.z, stat, 16);
@@ -1067,7 +1143,6 @@ function initScene() {
   add(new T.CylinderGeometry(1.1, 1.0, .62, 44, 1, true), inoxDS, BC.x, 4.07, BC.z, stat, false);
   cyl(1.0, .04, inox, BC.x, 3.78, BC.z, stat, 40);
   add(new T.ConeGeometry(.5, .32, 32), inox, BC.x, 3.96, BC.z);
-  const capGeo = new T.CylinderGeometry(.215, .225, .34, 24);   // wine screw cap / capsule, fits the neck
   {
     const pos = [], uv = [], idx = [], N = 140, turns = 2.1;
     for (let i = 0; i <= N; i++) {
@@ -1076,22 +1151,65 @@ function initScene() {
       if (i < N) { const b = i * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
     }
     const m = new T.Mesh(geoFrom(pos, uv, idx), inoxDS); m.receiveShadow = true; stat.add(m);
-    const capsI = [];
-    for (let i = 0; i < 12; i++) { const t = .08 + i * .075, a = t * turns * Math.PI * 2; capsI.push([BC.x + Math.cos(a) * .9, 3.93 + t * .55, BC.z + Math.sin(a) * .9, 0]); }
-    for (let i = 0; i < 7; i++) { const a = i * .9, r = .6 + (i % 2) * .12; capsI.push([BC.x + Math.cos(a) * r, 3.93, BC.z + Math.sin(a) * r, 0]); }
-    inst(capGeo, capMat, capsI);
+    const lying = corkGeo.clone().rotateZ(Math.PI / 2), cks = [];
+    for (let i = 0; i < 14; i++) { const t = .08 + i * .065, a = t * turns * Math.PI * 2; cks.push([BC.x + Math.cos(a) * .9, 3.98 + t * .55, BC.z + Math.sin(a) * .9, -a]); }
+    for (let i = 0; i < 9; i++) { const a = i * .75, r = .5 + (i % 3) * .14; cks.push([BC.x + Math.cos(a) * r, 3.98 + (i % 2) * .12, BC.z + Math.sin(a) * r, a * 1.7]); }
+    inst(lying, corkMat, cks);
+    // storage hopper with slide gate, on a post, dropping into the bowl
+    const hop = add(new T.CylinderGeometry(.75, .18, .9, 4, 1, true), inoxDS, BC.x - .2, 5.7, BC.z - .3, stat); hop.rotation.y = Math.PI / 4;
+    box(.3, .08, .3, motorM, BC.x - .2, 5.2, BC.z - .3);
+    rod([BC.x - .2, 5.15, BC.z - .3], [BC.x - .1, 4.5, BC.z - .2], .08, inox);
+    rod([BC.x - .95, 0, BC.z - .3], [BC.x - .95, 6.1, BC.z - .3], .06, alu);
+    box(.7, .08, .08, alu, BC.x - .6, 5.6, BC.z - .3);
+    const heap = []; for (let i = 0; i < 10; i++) heap.push([BC.x - .2 + Math.cos(i * 2.4) * (.15 + i * .04), 6.05 + (i % 3) * .05, BC.z - .3 + Math.sin(i * 2.4) * (.15 + i * .04), i]);
+    inst(lying, corkMat, heap);
   }
-  const pk = at(Cs1, {});
-  const chB = new T.Vector3(pk.x, TOP + 2.34, pk.z);
-  const toB = new T.Vector3(chB.x - BC.x, 0, chB.z - BC.z).normalize();
-  const chA = new T.Vector3(BC.x + toB.x * 1.1, 4.5, BC.z + toB.z * 1.1);
+  // feed tube from the bowl outlet to the distributor on the corker (world position of the drum)
+  {
+    const q = at(Kc), c = Math.cos(yaw(q)), sn = Math.sin(yaw(q));
+    const dw = new T.Vector3(q.x + DX * c + DZ * sn, 6.2, q.z - DX * sn + DZ * c);
+    const dir = new T.Vector3(dw.x - BC.x, 0, dw.z - BC.z).normalize();
+    tube([[BC.x + dir.x * 1.05, 4.35, BC.z + dir.z * 1.05], [BC.x + dir.x * 1.4, 5.2, BC.z + dir.z * 1.4], [dw.x, 6.7, dw.z], [dw.x, 6.25, dw.z]], .08, inox);
+  }
+
+  /* CAPSULER: the corked neck takes a capsule off the bottom of the magazine, a skid seats it,
+     then a hot-air shrink tunnel moulds it tight on the neck */
+  const capGeo = new T.LatheGeometry([[0, 0], [.205, 0], [.226, -.03], [.232, -.18], [.21, -.23], [.2, -.45], [.205, -.46]].map(p => new T.Vector2(p[0], p[1])), 28);
+  const CAP_TOP = 2.18;
+  const Cp = placeT(new T.Group(), Ds); stat.add(Cp);
+  const pk = at(Ds, {});
+  const chB = new T.Vector3(pk.x, TOP + CAP_TOP + .14, pk.z);
+  const chA = new T.Vector3(pk.x - 1.7, TOP + 3.5, pk.z);
   const chDir = chB.clone().sub(chA), chLen = chDir.length(); chDir.normalize();
-  const chSide = new T.Vector3(-chDir.z, 0, chDir.x).normalize();
-  const chEnd = chB.clone().addScaledVector(chDir, -.35);
-  for (const o of [-.3, .3]) rod(chA.clone().addScaledVector(chSide, o).toArray(), chEnd.clone().addScaledVector(chSide, o).toArray(), .025, inox);
-  rod(chA.clone().add(new T.Vector3(0, -.16, 0)).toArray(), chEnd.clone().add(new T.Vector3(0, -.16, 0)).toArray(), .03, inox);
-  rod([BC.x + toB.x * .5, 3.6, BC.z + toB.z * .5], chA.clone().lerp(chEnd, .5).add(new T.Vector3(0, -.18, 0)).toArray(), .03, alu);
-  const CHUTE_SP = .6;
+  const chEnd = chB.clone().addScaledVector(chDir, -.3);
+  rod(chA.toArray(), chEnd.toArray(), .27, glassM);                          // clear magazine tube
+  for (const o of [-.3, .3]) rod([chA.x, chA.y, chA.z + o], [chEnd.x, chEnd.y, chEnd.z + o], .025, inox);
+  for (const o of [-.26, .26]) rod([chB.x - .1, chB.y + .05, chB.z + o], [chB.x + .12, chB.y - .06, chB.z + o * .7], .02, inox);  // spring fingers
+  box(.12, TOP + 3.6, .12, alu, -1.0, (TOP + 3.6) / 2, 1.3, Cp); cyl(.16, .06, plastic, -1.0, .03, 1.3, Cp, 12);
+  rod([pk.x - 1.0, TOP + 3.4, pk.z + 1.3], [pk.x - .9, TOP + 3.2, pk.z], .05, alu);
+  box(1.7, .04, .34, inox, .95, TOP + CAP_TOP + .07, 0, Cp).rotation.z = -.04;   // seating skid
+  box(.08, .7, .08, alu, .95, TOP + CAP_TOP + .45, -.3, Cp);
+  const CHUTE_SP = .22;
+  // heat-shrink tunnel: neck-height slot between heated walls, blower hood on top
+  {
+    const g = placeT(new T.Group(), (Hs0 + Hs1) / 2); stat.add(g);
+    const TL = Hs1 - Hs0, hot = glow(0xff7a2e, 1.5);
+    for (const sd of [-1, 1]) {
+      box(TL, .95, .08, cabM, 0, TOP + 2.1, sd * .48, g);
+      for (const y of [TOP + 1.95, TOP + 2.2]) box(TL - .3, .06, .03, hot, 0, y, sd * .43, g);
+      for (let i = -3; i <= 3; i++) if (Math.abs(i) > 1) for (const x of [-TL / 2, TL / 2]) box(.02, .55, .11, rubber, x, TOP + 2.2, i * .13, g);
+      box(.1, TOP + 2.7, .1, alu, (TL / 2 - .2) * sd, (TOP + 2.7) / 2, 1.0, g);
+      cyl(.15, .06, plastic, (TL / 2 - .2) * sd, .03, 1.0, g, 12);
+    }
+    box(TL + .2, .45, 1.2, cabM, 0, TOP + 2.82, 0, g);
+    box(TL + .2, .03, 1.22, seam, 0, TOP + 2.6, 0, g);
+    box(TL - .2, .1, .6, alu, 0, TOP + 3.08, .3, g);
+    cyl(.32, .4, motorM, -.6, TOP + 3.3, 0, g, 24); cyl(.34, .05, brushed, -.6, TOP + 3.52, 0, g, 24);
+    cyl(.12, .5, inox, .9, TOP + 3.3, -.2, g, 12);
+    box(.5, .7, .3, cabM, TL / 2 - .2, TOP + 1.5, 1.2, g);
+    box(.3, .12, .02, glow(0xff9b52, 1.2), TL / 2 - .2, TOP + 1.65, 1.36, g);
+    cylZ(.06, .05, GREEN, TL / 2 - .3, TOP + 1.35, 1.36, g, 12);
+  }
 
   /* VISION: camera with ring light over the necks, backlight panel opposite, reject pusher downstream */
   {
@@ -1404,7 +1522,7 @@ function initScene() {
   const bottleGeo = new T.LatheGeometry(prof, 28);
   // wine follows the inside of the glass up into the neck (scaled in height while filling)
   const liqGeo = new T.LatheGeometry([[0, .1], [.39, .1], [.39, 1.27], [.37, 1.37], [.31, 1.46], [.22, 1.55], [.16, 1.63], [.16, 1.76], [0, 1.76]].map(p => new T.Vector2(p[0], p[1])), 24);
-  const SEG = 48, FILL_MAX = .95, CAP_Y = 2.24;
+  const SEG = 48, FILL_MAX = .95;
   const labGeo = new T.CylinderGeometry(.445, .445, .7, SEG, 1, true);
   const glassMat = lin(new T.MeshPhysicalMaterial({ color: 0x6f8c6a, transparent: true, opacity: .32, roughness: .05, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: .8, depthWrite: false, side: T.DoubleSide }));
   const liqMat = M(0x58091b, { roughness: .06, metalness: 0, transparent: true, opacity: .97, emissive: 0x12010a });   // deep red wine
@@ -1417,25 +1535,26 @@ function initScene() {
     return im;
   }
   const MAXB = 200;
-  const iGlass = mkInst(bottleGeo, glassMat, MAXB, 2), iLiq = mkInst(liqGeo, liqMat, MAXB, 1), iCap = mkInst(capGeo, capMat, MAXB, 0), iLab = mkInst(labGeo, labMat, MAXB, 0);
+  const iGlass = mkInst(bottleGeo, glassMat, MAXB, 2), iLiq = mkInst(liqGeo, liqMat, MAXB, 1), iCap = mkInst(capGeo, capMat, MAXB, 0), iLab = mkInst(labGeo, labMat, MAXB, 0), iCork = mkInst(corkGeo, corkMat, MAXB, 0);
   iGlass.castShadow = false;
   const partGeo = new T.CylinderGeometry(.445, .445, .7, SEG, 1, true);
   const partLab = new T.Mesh(partGeo, labMat); partLab.castShadow = true; scene.add(partLab);
-  let cG = 0, cL = 0, cC = 0, cB = 0;
+  let cG = 0, cL = 0, cC = 0, cB = 0, cK = 0;
   const mtx = new T.Matrix4(), qq = new T.Quaternion(), eul = new T.Euler(), vp = new T.Vector3(), vs = new T.Vector3();
-  function put(im, i, x, y, z, rx, ry, sy) {
+  function put(im, i, x, y, z, rx, ry, sy, sxz = 1) {
     if (i >= MAXB) return;
-    eul.set(rx, ry, 0); qq.setFromEuler(eul); vp.set(x, y, z); vs.set(1, sy, 1);
+    eul.set(rx, ry, 0); qq.setFromEuler(eul); vp.set(x, y, z); vs.set(sxz, sy, sxz);
     mtx.compose(vp, qq, vs); im.setMatrixAt(i, mtx);
   }
-  // cap: null, or [lift, tilt, spin]; label: 0 none, 1 full
-  function bottle(x, y, z, ry, fill, cap, label) {
+  // cap (capsule): null, or [lift, tilt, flare]; label: 0 none, 1 full; a capsule implies a cork
+  function bottle(x, y, z, ry, fill, cap, label, cork = !!cap) {
     put(iGlass, cG++, x, y, z, 0, ry, 1);
     if (fill > .002) put(iLiq, cL++, x, y + .05, z, 0, ry, Math.max(.001, fill * FILL_MAX));
-    if (cap) put(iCap, cC++, x, y + CAP_Y + cap[0], z, cap[1], cap[2], 1);
+    if (cork) put(iCork, cK++, x, y + 2.15 - .155, z, 0, 0, 1);
+    if (cap) put(iCap, cC++, x, y + CAP_TOP + cap[0], z, cap[1], ry, 1, cap[2]);
     if (label) put(iLab, cB++, x, y + .85, z, 0, ry, 1);
   }
-  const FULLCAP = [0, 0, 0];
+  const FULLCAP = [0, 0, 1];
 
   /* ---------- the whole line is a pure function of time: bottle n sits at s = V·t − n·P ---------- */
   let t = 400 * TC;
@@ -1540,7 +1659,7 @@ function initScene() {
   function stepLine(dt) {
     t += dt;
     const vt = V * t;
-    cG = cL = cC = cB = 0;
+    cG = cL = cC = cB = cK = 0;
     partLab.visible = false;
     btex.offset.x = -frac(vt / SLAT / 64) * 64;
     tIn.offset.x = -frac(VT * t / .5 / 64) * 64;
@@ -1564,32 +1683,50 @@ function initScene() {
       }
     });
 
+    // corker cycle: heads A and B over bottles nK, nK+1 while tracking
+    const tk = t - Ks / V, ck = Math.floor(tk / (2 * TC)), tk2 = tk - ck * 2 * TC, uk = tk2 / (2 * TC), nK = 2 * ck;
+    const kd = uk < .7 ? V * tk2 : lerp(V * .7 * 2 * TC, 0, ease((uk - .7) / .3));
+    const kDown = uk < .12 ? ease(uk / .12) : uk < .48 ? 1 : uk < .62 ? 1 - ease((uk - .48) / .14) : 0;
+    const jaw = uk < .14 ? 0 : uk < .22 ? ease((uk - .14) / .08) : uk < .4 ? 1 : uk < .46 ? 1 - ease((uk - .4) / .06) : 0;
+    const ext = uk < .24 ? 0 : uk < .38 ? ease((uk - .24) / .14) : uk < .46 ? 1 - ease((uk - .38) / .08) : 0;
+    const corked = uk >= .38, kLoad = uk >= .78 || uk < .38, drop = uk >= .78 ? 1 - ease(clamp((uk - .78) / .1)) : 0;
+    kCar.position.x = KA + kd;
+    kChain(KA + kd - P / 2);
+    vacLed.emissiveIntensity = uk > .12 && uk < .42 ? 1.6 : 0;
+    for (const H of kHeads) {
+      H.h.position.y = .6 * (1 - kDown);
+      const ri = .17 + .02 + .13 * (1 - jaw);
+      for (const [j, ca, sa] of H.jaws) j.position.set(ca * (ri + .07), 3.42, sa * (ri + .07));
+      H.cork.visible = kLoad;
+      const sq = 1.12 - .2 * jaw;
+      H.cork.position.set(0, 3.43 - PLG * (uk < .38 ? ext : 0) + .5 * drop, 0);
+      H.cork.scale.set(ext > 0 ? .94 : sq, 1, ext > 0 ? .94 : sq);
+      H.rod.scale.y = .15 + PLG * ext;
+    }
+
     // bottles on the line
-    const sw0 = Cc + WHEELS[0] - .4, sw1 = Cc + WHEELS[2] + .4;
     const nLo = Math.ceil((vt - LEN) / P), nHi = Math.floor(vt / P);
     for (let n = nLo; n <= nHi; n++) {
       const s = vt - n * P;
       at(s, Q);
       const fill = n < nA ? 1 : n <= nA + 1 ? fillNow : 0;
       let cap = null;
-      if (s >= Cs1) {
-        const loose = s < sw0 ? .1 * (1 - clamp((s - Cs1) / (sw0 - Cs1)) * .5) : s < sw1 ? .05 * (1 - (s - sw0) / (sw1 - sw0)) : 0;
-        cap = [loose, s < sw0 ? .18 * (1 - clamp((s - Cs1) / 1.2)) : 0, s > sw0 ? Math.min(s, sw1) * 7 : 0];
-      }
+      if (s >= Ds) cap = [.1 * (1 - clamp((s - Ds) / 1.7)), .2 * (1 - clamp((s - Ds) / .7)), lerp(1.14, 1, ease(clamp((s - Hs0) / (Hs1 - Hs0))))];
+      const cork = n < nK || (n <= nK + 1 && corked);
       const lp = clamp((s - Ls) / LW), ry = -Math.PI * 2 * lp;
-      bottle(Q.x, TOP, Q.z, ry, fill, cap, lp >= 1 ? 1 : 0);
+      bottle(Q.x, TOP, Q.z, ry, fill, cap, lp >= 1 ? 1 : 0, cork);
       if (lp > 0 && lp < 1) {
         partLab.visible = true;
         partGeo.setDrawRange(0, Math.round(lp * SEG) * 6);
         partLab.position.set(Q.x, TOP + .85, Q.z); partLab.rotation.y = ry;
       }
     }
-    // caps waiting in the chute slide down after each pick
-    const ph = frac((vt - Cs1) / P), slide = easeOut(clamp(ph / .4));
-    for (let i = 0; i < 4; i++) {
+    // nested capsules in the magazine slide down after each pick
+    const ph = frac((vt - Ds) / P), slide = easeOut(clamp(ph / .4));
+    for (let i = 0; i < 7; i++) {
       const dd = i * CHUTE_SP + CHUTE_SP * (1 - slide);
       if (dd > chLen - .25) continue;
-      put(iCap, cC++, chB.x - chDir.x * dd, chB.y - chDir.y * dd, chB.z - chDir.z * dd, 0, 0, 1);
+      put(iCap, cC++, chB.x - chDir.x * dd, chB.y - chDir.y * dd, chB.z - chDir.z * dd, 0, 0, 1, 1.14);
     }
 
     /* infeed: pallet -> robot -> table -> funnel -> line */
@@ -1666,8 +1803,7 @@ function initScene() {
       }
     }
 
-    for (const [im, n] of [[iGlass, cG], [iLiq, cL], [iCap, cC], [iLab, cB]]) { im.count = Math.min(n, MAXB); im.instanceMatrix.needsUpdate = true; }
-    for (const [g, sd] of discs) g.rotation.y += dt * 9 * sd;
+    for (const [im, n] of [[iGlass, cG], [iLiq, cL], [iCap, cC], [iLab, cB], [iCork, cK]]) { im.count = Math.min(n, MAXB); im.instanceMatrix.needsUpdate = true; }
     gripTex.offset.x -= V * dt / .14;
     wrapTex.offset.x -= dt * 10;
     webTex.offset.x -= dt * 1.4;
@@ -2272,7 +2408,7 @@ function initScene() {
     return sorted;
   }
   stepLine(0); stepLine2();
-  const cloudA = sampleCloud(L1, new Set([iGlass, iLiq, iCap, iLab, partLab]));
+  const cloudA = sampleCloud(L1, new Set([iGlass, iLiq, iCap, iLab, iCork, partLab]));
   const cloudB = sampleCloud(L2, DYN2);
   const cloud = (() => {
     const g = new T.BufferGeometry();
