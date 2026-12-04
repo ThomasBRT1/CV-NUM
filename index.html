@@ -1163,6 +1163,7 @@ function initScene() {
   const D = 1.15, ROWT = 4 * TC, VT = .9, HOFF = 2.62, HT = 1.0;
   const laneZ = (cz, l) => cz + (l - 1.5) * D;
   const L1Y = .53, L2Y = .53 + 2.15 + .04;
+  const L2YO = L1Y + 2.41 + .04;                // outfeed: full bottles are capped, the sheet rests on the caps
   const HC = L2Y + 2.15 + .3 + HOFF;            // carry height of the gripper head
   const CZI = -LZ, CZO = LZ;
   const IN = { x0: -24.4, x1: -16.25, fx: -19.0, xp: -22.9, px: -27.6, robot: [-25.4, -1.3] };
@@ -1226,14 +1227,14 @@ function initScene() {
     for (let i = 0; i < 7; i++) box(.62, .07, 5.0, wood, -2.69 + i * .897, .455, 0, p);
     box(5.6, .02, 4.6, card, 0, .51, 0, p);
   }
-  function pallet() {
+  function pallet(sy) {
     const g = new T.Group(), body = new T.Group();
     palletWood(body); g.add(body); mergeInto(body, g);
-    const sheet = new T.Mesh(boxG(5.6, .03, 4.6), card); sheet.position.y = L2Y - .025; sheet.castShadow = sheet.receiveShadow = true; g.add(sheet);
+    const sheet = new T.Mesh(boxG(5.6, .03, 4.6), card); sheet.position.y = sy - .025; sheet.castShadow = sheet.receiveShadow = true; g.add(sheet);
     scene.add(g);
     return { g, sheet };
   }
-  const palIn = pallet(), palOut = pallet();
+  const palIn = pallet(L2Y), palOut = pallet(L2YO);
   // pallet stations: roller conveyors under the pallets, in and out through the light curtain
   function palletStation(px, cz, sd) {
     for (let i = 0; i < 9; i++) cylZ(.12, 5.4, brushed, px - 2.8 + i * .7, .14, cz + sd * 2.6, stat, 14);
@@ -1265,17 +1266,37 @@ function initScene() {
     box(.08, .08, .08, LED, x, 2.36, z);
   }
   // infeed cell
-  fence(-32.6, .9, -23.6, .9); fence(-32.6, .9, -32.6, -9.8);
+  fence(-32.6, 5.0, -23.6, 5.0); fence(-32.6, 5.0, -32.6, -9.8);
   fence(-32.6, -9.8, -31.1, -9.8); fence(-24.1, -9.8, -23.6, -9.8);
-  fence(-23.6, .9, -23.6, -2.3); fence(-23.6, -8.1, -23.6, -9.8);
+  fence(-23.6, 5.0, -23.6, -2.3); fence(-23.6, -8.1, -23.6, -9.8);
   curtain(-31.1, -9.8); curtain(-24.1, -9.8);
   // outfeed cell
-  fence(23.6, -.9, 33.6, -.9); fence(33.6, -.9, 33.6, 9.8);
+  fence(23.6, -5.0, 33.6, -5.0); fence(33.6, -5.0, 33.6, 9.8);
   fence(33.6, 9.8, 32.9, 9.8); fence(26.3, 9.8, 23.6, 9.8);
-  fence(23.6, -.9, 23.6, 2.3); fence(23.6, 8.1, 23.6, 9.8);
+  fence(23.6, -5.0, 23.6, 2.3); fence(23.6, 8.1, 23.6, 9.8);
   curtain(32.9, 9.8); curtain(26.3, 9.8);
-  cabinet(stat, 1.8, 2.6, .7, -29.0, 2.0, 0); stackLight(stat, -28.3, 2.74, 2.0);
-  cabinet(stat, 1.8, 2.6, .7, 30.0, -2.0, Math.PI); stackLight(stat, 29.3, 2.74, -2.0);
+  cabinet(stat, 1.8, 2.6, .7, -29.0, 5.9, 0); stackLight(stat, -28.3, 2.74, 5.9);
+  cabinet(stat, 1.8, 2.6, .7, 30.0, -5.9, Math.PI); stackLight(stat, 29.3, 2.74, -5.9);
+
+  // tier-sheet racks: the infeed robot stacks the sheets it lifts off between layers, the outfeed robot takes them from here
+  const RK_IN = { x: -29.4, z: 2.1 }, RK_OUT = { x: 29.4, z: -2.1 }, RK_Y = .4, SHT = .03, RK_BASE = 4, RK_K = 16;
+  function rack(rk) {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      box(.16, .3, .16, safety, rk.x + sx * 2.6, .15, rk.z + sz * 2.0);
+      // corner guides (L angles) keep the stack square
+      box(.07, 1.5, .32, alu, rk.x + sx * 2.92, RK_Y + .75, rk.z + sz * 2.22);
+      box(.32, 1.5, .07, alu, rk.x + sx * 2.72, RK_Y + .75, rk.z + sz * 2.42);
+    }
+    for (const sz of [-1, 1]) box(5.6, .1, .12, safety, rk.x, .32, rk.z + sz * 2.0);
+    box(5.8, .06, 4.8, alu, rk.x, RK_Y - .03, rk.z);
+    const stack = new T.Mesh(boxG(5.6, 1, 4.6), card); stack.castShadow = stack.receiveShadow = true; scene.add(stack);
+    stack.position.set(rk.x, 0, rk.z);
+    return n => { stack.scale.y = n * SHT; stack.position.y = RK_Y + n * SHT / 2; };
+  }
+  const rackIn = rack(RK_IN), rackOut = rack(RK_OUT);
+  const rackTop = n => RK_Y + n * SHT;
+  function carried() { const m = new T.Mesh(boxG(5.6, SHT, 4.6), card); m.castShadow = m.receiveShadow = true; m.visible = false; scene.add(m); return m; }
+  const sheetIn = carried(), sheetOut = carried();
 
   // 4-axis palletising robot with a 4-tulip pneumatic gripper
   function robot(bx, bz) {
@@ -1426,11 +1447,38 @@ function initScene() {
   const pick = r => ta(4 * r + 3) + 2 * ROWT;               // row r lifted off the outfeed table
   const REL = 3.55;                                          // release on the pallet, after the lift
   const palletSlot = (idx, px) => [px + (2 - (idx % 5)) * D];
-  const HQ = { x: 0, y: 0, closed: false };
+  const HQ = { x: 0, y: 0, z: 0, closed: false, sheet: false };
+  // tier sheet moves, keyframed [u, x, y, z]: one per pallet, at the layer change (between rows idx 4 and 5)
+  const SY = 4.3, SH = .695, PSY = L2Y - .025 + SH, PSYO = L2YO - .025 + SH;          // travel height, tool-to-sheet offset, tool height on a pallet sheet
+  function kf(tr, u) {
+    let i = 0;
+    while (i < tr.length - 2 && u >= tr[i + 1][0]) i++;
+    const a = tr[i], b = tr[i + 1], e = ease(clamp((u - a[0]) / (b[0] - a[0])));
+    HQ.x = lerp(a[1], b[1], e); HQ.y = lerp(a[2], b[2], e); HQ.z = lerp(a[3], b[3], e);
+  }
+  // infeed: sheet lifted off the pallet at tPlace(row 4) + IN_SP, dropped on the rack at + IN_SD
+  const IN_SP = 1.45, IN_SD = 3.2, IN_SW = ROWT - IN_CYC + 2.3;
+  const inSheets = tt => Math.floor((tt + TC - IN_SD - 2 * ROWT) / (10 * ROWT));   // last pallet whose sheet is on the rack
+  const inStack = tt => RK_BASE + mod(inSheets(tt), RK_K) + 1;
+  // outfeed: sheet taken from the rack at pick(row 4) + OUT_SP, laid on the pallet at + OUT_SL
+  const OUT_S0 = 4.65, OUT_SP = OUT_S0 - 1.1 + 1.55, OUT_SL = OUT_S0 - 1.1 + 3.25, OUT_SW = ROWT - OUT_S0 + .7;
+  const outSheets = tt => Math.floor((tt - pick(4) - OUT_SP) / (10 * ROWT));         // last pallet whose sheet left the rack
+  const outStack = tt => RK_BASE + RK_K - 1 - mod(outSheets(tt), RK_K);
 
   function inRobot(tt) {
     const r = Math.floor((tt + TC + IN_CYC) / ROWT) + 2;
     const cs = tPlace(r) - IN_CYC, u = tt - cs, idx = mod(r, 10);
+    HQ.r = r; HQ.u = u; HQ.z = CZI;
+    if ((idx === 4 && u >= IN_CYC) || (idx === 5 && u < 2.3)) {
+      const r4 = idx === 4 ? r : r - 1, s = tt - tPlace(r4);
+      const ry = rackTop(inStack(tPlace(r4) + IN_SD - .01)) + SH, px5 = IN.px + 2 * D;
+      kf([[0, IN.xp, TOP + HOFF, CZI], [.3, IN.xp, SY, CZI], [1.1, IN.px, SY, CZI], [1.4, IN.px, PSY, CZI], [1.65, IN.px, PSY, CZI],
+        [1.95, IN.px, SY, CZI], [2.85, RK_IN.x, SY, RK_IN.z], [3.15, RK_IN.x, ry, RK_IN.z], [3.35, RK_IN.x, ry, RK_IN.z],
+        [3.6, RK_IN.x, SY, RK_IN.z], [4.6, px5, SY, CZI], [IN_SW, px5, L1Y + HOFF, CZI]], s);
+      HQ.closed = HQ.sheet = s >= IN_SP && s < IN_SD;
+      return HQ;
+    }
+    HQ.sheet = false;
     const px = IN.px + (2 - idx % 5) * D, by = idx < 5 ? L2Y : L1Y;
     let x = IN.xp, y = HC;
     if (u < 1.6) x = lerp(IN.xp, px, ease(u / 1.6));
@@ -1441,14 +1489,25 @@ function initScene() {
     else if (u < 5.8) y = lerp(HC, TOP + HOFF, ease((u - 5.2) / .6));
     else if (u < 6.15) y = TOP + HOFF;
     else if (u < 6.65) y = lerp(TOP + HOFF, HC, ease((u - 6.15) / .5));
-    HQ.x = x; HQ.y = y; HQ.closed = u > 2.35 && u < 6.0; HQ.r = r; HQ.u = u;
+    HQ.x = x; HQ.y = y; HQ.closed = u > 2.35 && u < 6.0;
     return HQ;
   }
   function outRobot(tt) {
     const k0 = LEN / V + 12 * TC - 1.1;
     const r = Math.floor((tt - k0) / ROWT);
     const co = pick(r) - 1.1, u = tt - co, idx = mod(r, 10);
-    const px = OUT.px + (2 - idx % 5) * D, by = idx < 5 ? L1Y : L2Y, HH = TOP + HOFF + .6;
+    HQ.r = r; HQ.u = u; HQ.z = CZO;
+    if ((idx === 4 && u >= OUT_S0) || (idx === 5 && u < .7)) {
+      const r4 = idx === 4 ? r : r - 1, s = tt - (pick(r4) - 1.1 + OUT_S0);
+      const ry = rackTop(outStack(pick(r4) + OUT_SP - .01)) + SH, px4 = OUT.px - 2 * D;
+      kf([[0, px4, L1Y + HOFF, CZO], [.3, px4, SY, CZO], [1.2, RK_OUT.x, SY, RK_OUT.z], [1.5, RK_OUT.x, ry, RK_OUT.z], [1.7, RK_OUT.x, ry, RK_OUT.z],
+        [2.0, RK_OUT.x, SY, RK_OUT.z], [2.9, OUT.px, SY, CZO], [3.2, OUT.px, PSYO, CZO], [3.4, OUT.px, PSYO, CZO],
+        [3.7, OUT.px, SY, CZO], [4.4, OUT.ex, TOP + HOFF + .6, CZO], [OUT_SW, OUT.ex, TOP + HOFF, CZO]], s);
+      HQ.closed = HQ.sheet = s >= 1.55 && s < 3.25;
+      return HQ;
+    }
+    HQ.sheet = false;
+    const px = OUT.px + (2 - idx % 5) * D, by = idx < 5 ? L1Y : L2YO, HH = TOP + HOFF + .6;
     let x = OUT.ex, y = HH;
     if (u < .7) y = lerp(HH, TOP + HOFF, ease(u / .7));
     else if (u < 1.1) y = TOP + HOFF;
@@ -1459,7 +1518,7 @@ function initScene() {
     else if (u < 5.35) { x = px; y = lerp(by + HOFF, HC, ease((u - 4.65) / .7)); }
     else if (u < 6.95) { y = HC; x = lerp(px, OUT.ex, ease((u - 5.35) / 1.6)); }
     else if (u < 7.55) y = lerp(HC, HH, ease((u - 6.95) / .6));
-    HQ.x = x; HQ.y = y; HQ.closed = u > .8 && u < 4.5; HQ.r = r; HQ.u = u;
+    HQ.x = x; HQ.y = y; HQ.closed = u > .8 && u < 4.5;
     return HQ;
   }
 
@@ -1531,7 +1590,10 @@ function initScene() {
       const x = Math.min(IN.fx - D * ahead, IN.xp + VT * (t - tPlace(r)));
       bottle(x, TOP, laneZ(CZI, l), 0, 0, null, 0);
     }
-    robotIn(H.x, H.y, CZI, H.closed);
+    robotIn(H.x, H.y, H.z, H.closed);
+    sheetIn.visible = H.sheet;
+    if (H.sheet) sheetIn.position.set(H.x, H.y - SH, H.z);
+    rackIn(inStack(t));
     const carrying = H.u >= IN_GRIP && H.u < IN_CYC;
     if (carrying) for (let l = 0; l < 4; l++) bottle(H.x, H.y - HOFF, laneZ(CZI, l), 0, 0, null, 0);
     // infeed pallet: rows not yet gripped; empty pallet leaves, full one comes in
@@ -1545,13 +1607,11 @@ function initScene() {
         else if (e < 5.5) off = -9 * (1 - ease((e - 3) / 2.5));
       }
       palIn.g.position.set(IN.px, 0, CZI + off);
-      let l2 = false;
       if (showRows) for (let r = rN; r <= cyc * 10 + 9; r++) {
         const idx = mod(r, 10), x = IN.px + (2 - idx % 5) * D, by = idx < 5 ? L2Y : L1Y;
-        if (idx < 5) l2 = true;
         for (let l = 0; l < 4; l++) bottle(x, by, laneZ(CZI, l) + off, 0, 0, null, 0);
       }
-      palIn.sheet.visible = l2;
+      palIn.sheet.visible = showRows && t < tPlace(cyc * 10 + 4) + IN_SP;   // until the robot lifts it off
     }
 
     /* outfeed: line -> divider -> table -> robot -> pallet */
@@ -1571,7 +1631,10 @@ function initScene() {
       const x = Math.min(OUT.ex0 + VT * (t - ta(n)), OUT.ex - D * ahead);
       bottle(x, TOP, zl, 0, 1, FULLCAP, 1);
     }
-    robotOut(O.x, O.y, CZO, O.closed);
+    robotOut(O.x, O.y, O.z, O.closed);
+    sheetOut.visible = O.sheet;
+    if (O.sheet) sheetOut.position.set(O.x, O.y - SH, O.z);
+    rackOut(outStack(t));
     if (O.u >= 1.0 && O.u < 4.65) for (let l = 0; l < 4; l++) bottle(O.x, O.y - HOFF, laneZ(CZO, l), 0, 1, FULLCAP, 1);
     {
       const rLast = O.u >= 4.65 ? O.r : O.r - 1;            // last row on the pallet
@@ -1582,9 +1645,9 @@ function initScene() {
         else if (e >= 3.3) { last = first - 1; off = e < 6.3 ? 9 * (1 - ease(clamp((e - 3.8) / 2.5))) : 0; }
       }
       palOut.g.position.set(OUT.px, 0, CZO + off);
-      palOut.sheet.visible = last - first >= 4;
+      palOut.sheet.visible = last >= first && t >= pick(first + 4) + OUT_SL;   // once the robot has laid it
       for (let r = first; r <= last; r++) {
-        const idx = mod(r, 10), x = OUT.px + (2 - idx % 5) * D, by = idx < 5 ? L1Y : L2Y;
+        const idx = mod(r, 10), x = OUT.px + (2 - idx % 5) * D, by = idx < 5 ? L1Y : L2YO;
         for (let l = 0; l < 4; l++) bottle(x, by, laneZ(CZO, l) + off, 0, 1, FULLCAP, 1);
       }
     }
