@@ -334,7 +334,7 @@ p.mail{margin:0}
    ?src=qr (QR code scanned on the paper CV) or ?src=pdf (link clicked in the PDF) is counted as the visit's source,
    then removed from the address bar so a shared link does not count as a scan. */
 {
-  const GC = '';                                   // GoatCounter code: the dashboard lives at https://<code>.goatcounter.com
+  const GC = 'thomasbrt';                                   // GoatCounter code: the dashboard lives at https://<code>.goatcounter.com
   const q = new URLSearchParams(location.search), src = q.get('src');
   if (src) { q.delete('src'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); }
   window.track = () => {};
