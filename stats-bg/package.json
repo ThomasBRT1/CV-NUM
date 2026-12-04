@@ -1,0 +1,22 @@
+{
+  "name": "cv-stats-bg",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild main.tsx --bundle --minify --format=iife --target=es2020 --jsx=automatic --alias:@=. --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../stats-bg.js && tailwindcss -i main.css -o ../stats-bg.css --minify"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
+  }
+}
