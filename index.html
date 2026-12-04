@@ -801,6 +801,7 @@ function initScene() {
 
   /* ---------- serpentine path (from the sketch): straight, 180° bend, short return, 180° bend, straight ---------- */
   const TOP = 1.0, BW = 1.6, SLAT = .4, RB = 2.6, LZ = 5.2;
+  const TRL = 3.5, PZ = LZ + 1.65;              // outfeed: parallel transfer length, pick conveyor centre line
   const segs = [
     { t: 'L', x0: -16, z0: -LZ, x1: 6, z1: -LZ },
     { t: 'A', cx: 6, cz: -RB, r: RB, a0: -Math.PI / 2, a1: Math.PI / 2 },
@@ -823,13 +824,13 @@ function initScene() {
     return o;
   }
   const yaw = p => Math.atan2(-p.dz, p.dx);
-  const samples = [];
+  const samples = [], allSamples = samples;
   for (const g of segs) {
     const n = g.t === 'L' ? 1 : Math.ceil(g.len / .12);
     for (let i = 0; i <= n; i++) { const s = g.s0 + g.len * i / n; samples.push(Object.assign({ s }, at(Math.min(s, g.s0 + g.len - 1e-6)))); }
   }
-  function sweep(o0, o1, y0, y1, mat, faces = 'tbio', p = stat) {
-    const pos = [], uv = [], idx = [];
+  function sweep(o0, o1, y0, y1, mat, faces = 'tbio', p = stat, sMax = Infinity) {
+    const pos = [], uv = [], idx = [], samples = sMax < Infinity ? allSamples.filter(q => q.s <= sMax) : allSamples;
     const strip = (a0, ay, b0, by) => {
       const base = pos.length / 3;
       for (const q of samples) {
@@ -863,10 +864,11 @@ function initScene() {
   const beltMat = M(0xffffff, { map: btex, roughness: .7, side: T.DoubleSide });
   sweep(-BW / 2, BW / 2, TOP - .01, TOP - .01, beltMat, 't', scene);
   for (const sd of [-1, 1]) {
-    sweep(sd * BW / 2, sd * (BW / 2 + .12), TOP - .36, TOP + .03, inoxDS);
-    sweep(sd * (BW / 2 + .02), sd * (BW / 2 + .1), TOP - .3, TOP - .26, plasticDS, 'tb');
-    sweep(sd * .64, sd * .68, TOP + .35, TOP + .41, inoxDS);
-    sweep(sd * .64, sd * .68, TOP + 1.27, TOP + 1.33, inoxDS);
+    const sM = sd > 0 ? LEN - TRL : Infinity;          // the outer side opens onto the parallel transfer
+    sweep(sd * BW / 2, sd * (BW / 2 + .12), TOP - .36, TOP + .03, inoxDS, 'tbio', stat, sM);
+    sweep(sd * (BW / 2 + .02), sd * (BW / 2 + .1), TOP - .3, TOP - .26, plasticDS, 'tb', stat, sM);
+    sweep(sd * .64, sd * .68, TOP + .35, TOP + .41, inoxDS, 'tbio', stat, sM);
+    sweep(sd * .64, sd * .68, TOP + 1.27, TOP + 1.33, inoxDS, 'tbio', stat, sM);
   }
   sweep(-BW / 2 + .1, BW / 2 - .1, TOP - .34, TOP - .3, plasticDS, 'tb');
   const legs = [], feet = [], bars = [], posts = [], arms = [];
@@ -877,8 +879,9 @@ function initScene() {
     }
     bars.push([q.x, .32, q.z, th]);
   });
-  along(2.2, (q, th, nx, nz) => {
+  along(2.2, (q, th, nx, nz, s) => {
     for (const o of [-1, 1]) {
+      if (o > 0 && s > LEN - TRL - .3) continue;
       posts.push([q.x + nx * o * .92, TOP + .63, q.z + nz * o * .92, th]);
       arms.push([q.x + nx * o * .8, TOP + .38, q.z + nz * o * .8, th]);
       arms.push([q.x + nx * o * .8, TOP + 1.3, q.z + nz * o * .8, th]);
@@ -904,7 +907,7 @@ function initScene() {
     cylZ(.19, BW + .14, inox, 0, 0, 0, g);
     box(.06, .4, BW + .28, inox, 0, -.05, 0, g);
   }
-  { const g = placeT(new T.Group(), LEN); stat.add(g); gearmotor(g, -.1, 1.2, 0); }
+  { const g = placeT(new T.Group(), LEN); stat.add(g); gearmotor(g, -.1, -1.2, Math.PI); }
   { const g = placeT(new T.Group(), 20.0); stat.add(g); gearmotor(g, 0, -1.2, Math.PI); }
 
   /* ---------- continuous line: bottles never stop ---------- */
@@ -966,7 +969,7 @@ function initScene() {
     box(.05, .9, .05, inox, 0, TOP + .7, 1.02, g);
     cylZ(.07, .03, redM, 0, TOP + .95, .95, g, 16);
   }
-  [Fs - 4.4, Ks - 3.0, Ds - 1.0, Hs1 + .6, Ls - 1.1, Vs - 1.2, LEN - 1.4].forEach(sensor);
+  [Fs - 4.4, Ks - 3.0, Ds - 1.0, Hs1 + .6, Ls - 1.1, Vs - 1.2, LEN - TRL - 1.0].forEach(sensor);
 
   /* FILLER: tracking linear filler. Two nozzles ride a servo axis with the bottles, dive, fill, rise and return */
   const [F, FD] = mach(Fc);
@@ -1284,8 +1287,8 @@ function initScene() {
   const L2YO = L1Y + 2.41 + .04;                // outfeed: full bottles are capped, the sheet rests on the caps
   const HC = L2Y + 2.15 + .3 + HOFF;            // carry height of the gripper head
   const CZI = -LZ, CZO = LZ;
-  const IN = { x0: -24.4, x1: -16.25, fx: -19.0, xp: -22.9, px: -27.6, robot: [-25.4, -1.3] };
-  const OUT = { x0: 18.25, x1: 25.8, ex0: 20.6, ex: 25.0, px: 29.6, robot: [27.2, 1.3] };
+  const IN = { x0: -24.4, x1: -16.25, fx: -20.3, xp: -22.9, px: -27.6, robot: [-25.4, -1.3] };   // fx: front row of the drop table
+  const OUT = { ex: 24.1, pz: PZ, px: 29.6, robot: [27.2, 1.3] };   // ex: centre of the picked group on the pick conveyor
   const tabTex = (dir) => {
     const t = canvasTex(64, 64, (g) => {
       g.fillStyle = '#4b5159'; g.fillRect(0, 0, 64, 64);
@@ -1316,7 +1319,7 @@ function initScene() {
       const zs = cz + sd * 2.45;
       if (funnelAtStart) {
         box(guideTo - guideFrom, .05, .04, inox, (guideFrom + guideTo) / 2, y, zs);
-        rod([guideTo, y, zs], [x1, y, cz + sd * .68], .025, inox);
+        if (funnelAtStart !== 2) rod([guideTo, y, zs], [x1, y, cz + sd * .68], .025, inox);
       } else {
         rod([x0, y, cz + sd * .68], [guideFrom, y, zs], .025, inox);
         box(guideTo - guideFrom, .05, .04, inox, (guideFrom + guideTo) / 2, y, zs);
@@ -1329,13 +1332,78 @@ function initScene() {
     return { cx, W };
   }
   // infeed: guides from x0 to fx, funnel to the line; outfeed: divider from the line, guides to the end stop
-  table(IN.x0, IN.x1, CZI, tIn, IN.x0, IN.fx + .3, true);
+  // infeed: drop table (rows stay in a square grid, no nesting), then the aligner turns them into one train:
+  // converging guides and a faster belt take the bottles of the front row one by one onto the line
+  table(IN.x0, IN.x1, CZI, tIn, IN.x0, IN.fx - .25, 2);
+  const AL_ORDER = [1, 2, 0, 3], ALX = -16 - IN.fx, ALE = V * TC / ALX;
+  const alH = p => (ALE - 2) * p * p * p + (3 - ALE) * p * p;          // starts at rest, leaves at line speed
+  const alZ = (zl, p) => zl + (CZI - zl) * ease(clamp((p - .1) / .8));
+  const tAl = tabTex(); tAl.repeat.set(ALX / .5, 4.2 / .5);
+  { const m = new T.Mesh(new T.PlaneGeometry(ALX, 4.2), M(0xffffff, { map: tAl, roughness: .7 })); m.rotation.x = -Math.PI / 2; m.position.set(IN.fx + ALX / 2 + .2, TOP - .007, CZI); m.receiveShadow = true; scene.add(m); }
+  for (const [l, sd] of [[0, -1], [3, 1]]) for (const y of [TOP + .38, TOP + 1.3]) {
+    const zl = laneZ(CZI, l), pts = [[IN.fx - .25, y, CZI + sd * 2.45]];
+    for (let i = 0; i <= 10; i++) { const pp = i / 10; pts.push([IN.fx + ALX * alH(pp), y, alZ(zl, pp) + sd * .52]); }
+    pts.push([-15.6, y, CZI + sd * .66]);
+    for (let i = 0; i < pts.length - 1; i++) rod(pts[i], pts[i + 1], .025, inox);
+  }
+  for (const [x, z] of [[IN.fx + .4, CZI - 2.2], [IN.fx + .4, CZI + 2.2], [-17.6, CZI - .95], [-17.6, CZI + .95]]) box(.05, 1.42, .05, inox, x, TOP + .63, z);
   box(.06, .55, 5.0, inox, IN.x0 + .03, TOP + .3, CZI);
   gearmotor(stat, IN.x0 + .2, CZI - 3.1, Math.PI);
-  table(OUT.x0, OUT.x1, CZO, tOut, OUT.ex0 - .3, OUT.x1, false);
-  box(.08, .6, 5.0, inox, OUT.x1 - .04, TOP + .32, CZO);
-  box(.04, .3, 5.0, rubber, OUT.x1 - .1, TOP + .32, CZO);
-  gearmotor(stat, OUT.x1 - .2, CZO + 3.1, 0);
+  // outfeed: parallel transfer off the line, single-file pick conveyor, pitch screw, end stop; the robot picks four in line
+  const XP0 = OUT.ex + 1.5 * D, SX0 = XP0 - 5 * D;         // front bottle against the stop, screw entry
+  {
+    const x0 = 14.3, x1 = XP0 + .6, len = x1 - x0, cx = (x0 + x1) / 2, W = 1.2;
+    tOut.repeat.set(len / .5, W / .5);
+    const belt = new T.Mesh(new T.PlaneGeometry(len, W), M(0xffffff, { map: tOut, roughness: .7 }));
+    belt.rotation.x = -Math.PI / 2; belt.position.set(cx, TOP - .01, PZ); belt.receiveShadow = true; scene.add(belt);
+    for (const sd of [-1, 1]) {
+      box(len + .2, .38, .12, inox, cx, TOP - .17, PZ + sd * (W / 2 + .06));
+      box(len, .05, .08, plasticDS, cx, TOP - .32, PZ + sd * (W / 2 + .06));
+    }
+    box(len, .06, W - .2, plastic, cx, TOP - .34, PZ);
+    for (let x = x0 + .3; x <= x1 - .4; x += 2.0) for (const sd of [-1, 1]) {
+      box(.12, TOP - .36, .12, inox, x, (TOP - .36) / 2, PZ + sd * (W / 2 - .05));
+      cyl(.14, .06, plastic, x, .03, PZ + sd * (W / 2 - .05), stat, 12);
+    }
+    box(18.25 - x0, .03, PZ - LZ - BW / 2 - W / 2 + .02, inox, (x0 + 18.25) / 2, TOP - .015, (LZ + BW / 2 + PZ - W / 2) / 2);   // dead plate
+    gearmotor(stat, x0 + .3, PZ + 1.0, Math.PI);
+    // guides: straight outer rail, inner rail along the transfer diagonal then straight up to the screw
+    for (const y of [TOP + .38, TOP + 1.3]) {
+      box(len, .05, .04, inox, cx, y, PZ + .52);
+      const pts = [];
+      for (let i = 0; i <= 8; i++) { const ss = LEN - TRL - .6 + (TRL + .6) * i / 8, q = at(ss); pts.push([q.x, y, LZ + (PZ - LZ) * ease(clamp((ss - LEN + TRL) / TRL)) - .52]); }
+      pts.push([SX0 - .7, y, PZ - .52]);
+      for (let i = 0; i < pts.length - 1; i++) rod(pts[i], pts[i + 1], .025, inox);
+    }
+    for (let x = x0 + .6; x < x1; x += 2.0) { box(.05, 1.42, .05, inox, x, TOP + .63, PZ + .64); box(.05, .05, .14, inox, x, TOP + .38, PZ + .58); box(.05, .05, .14, inox, x, TOP + 1.3, PZ + .58); }
+    // end stop: plate with rubber pad on a bracket, presence sensor
+    box(.08, .75, W + .1, inox, XP0 + .52, TOP + .4, PZ);
+    box(.04, .45, .7, rubber, XP0 + .47, TOP + .42, PZ);
+    box(.3, .08, W + .1, inox, XP0 + .62, TOP + .06, PZ);
+    box(.16, .2, .14, plastic, XP0 + .1, TOP + 1.55, PZ + .7); box(.04, .04, .02, LED, XP0 + .1, TOP + 1.55, PZ + .62);
+    box(.05, .6, .05, inox, XP0 + .1, TOP + 1.15, PZ + .72);
+  }
+  // pitch screw (UHMW), one flight per pick pitch, driven by a servo through a bevel box at the entry end
+  const SCZ = PZ - .72, SCY = TOP + .55, sxA = SX0 - .7, sxB = XP0 + .35;
+  const screwM = new T.Group(); screwM.position.set(0, SCY, SCZ); scene.add(screwM);
+  {
+    const scrMat = M(0xdfe6dc, { roughness: .45, side: T.DoubleSide });
+    const pos = [], uv = [], idx = [], N = Math.ceil((sxB - sxA) / D * 48), xr = XP0 + D / 4;
+    for (let i = 0; i <= N; i++) {
+      const x = sxA + (sxB - sxA) * i / N, ph = 2 * Math.PI * (x - xr) / D;
+      for (const r of [.12, .36]) { pos.push(x, r * Math.cos(ph), r * Math.sin(ph)); uv.push(i / N, r); }
+      if (i < N) { const b = i * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+    }
+    const fl = new T.Mesh(geoFrom(pos, uv, idx), scrMat); fl.castShadow = fl.receiveShadow = true; screwM.add(fl);
+    const core = new T.Mesh(cylG(.12, sxB - sxA, 20), scrMat); core.rotation.z = Math.PI / 2; core.position.x = (sxA + sxB) / 2; core.castShadow = true; screwM.add(core);
+    for (const x of [sxA - .25, sxB + .2]) {
+      box(.3, .36, .36, motorM, x, SCY, SCZ);
+      box(.12, SCY - .2, .12, inox, x, (SCY - .2) / 2 + .1, SCZ - .1);
+    }
+    cylX(.05, sxB - sxA + .5, inox, (sxA + sxB) / 2, SCY, SCZ);
+    box(.45, .4, .4, motorM, sxA - .7, SCY, SCZ); cyl(.16, .55, motorM, sxA - .7, SCY + .45, SCZ, stat, 16);
+    box(.22, .12, .18, plastic, sxA - .7, SCY + .78, SCZ);
+  }
 
   // pallets
   function palletWood(p) {
@@ -1467,7 +1535,7 @@ function initScene() {
     }
     const L1 = 4.6, L2 = 4.8, R0 = .35, Y0 = 2.6 + PED;
     const S = new T.Vector3(), E = new T.Vector3(), Wp = new T.Vector3(), hv = new T.Vector3(), tA = new T.Vector3(), tB = new T.Vector3();
-    return function pose(hx, hy, hz, closed) {
+    return function pose(hx, hy, hz, closed, yaw = 0) {
       const wy = hy + HT, dx = hx - bx, dz = hz - bz, rho = Math.hypot(dx, dz);
       hv.set(dx / rho, 0, dz / rho);
       sideV.set(-hv.z, 0, hv.x);
@@ -1485,7 +1553,7 @@ function initScene() {
       jE.position.copy(E); jE.quaternion.setFromUnitVectors(UP, sideV);
       jW.position.copy(Wp); jW.quaternion.setFromUnitVectors(UP, sideV);
       flange.position.copy(Wp); flange.rotation.y = turret.rotation.y;
-      tool.position.set(hx, hy, hz);
+      tool.position.set(hx, hy, hz); tool.rotation.y = yaw;   // axis 4 turns the tool
       const sc = closed ? .86 : 1;
       for (const bl of bells) bl.scale.set(sc, 1, sc);
     };
@@ -1568,8 +1636,13 @@ function initScene() {
   const dep = n => (n - 1) * TC;                            // bottle n leaves its lane into the funnel
   const IN_CYC = 6.15, IN_GRIP = 2.5;                       // robot cycle before the release, grip moment in it
   // outfeed timing
-  const te = n => (LEN + n * P) / V, ta = n => te(n) + TC;  // leaves the line, reaches its lane
-  const pick = r => ta(4 * r + 3) + 2 * ROWT;               // row r lifted off the outfeed table
+  const te = n => (LEN + n * P) / V;                        // bottle n leaves the line
+  const PK0 = 14;                                            // pick of group r: bottles 4r..4r+3 lifted off the pick conveyor
+  const pick = r => LEN / V + r * ROWT + PK0;
+  // pitch screw: stands still while the robot picks, then indexes four pitches; screwS counts pitches done
+  const SC_DW = 1.2, SC_ADV = ROWT - SC_DW - .35;
+  const trap = u => { const a = .12, k = 2 * a * (1 - a); return u < a ? u * u / k : u > 1 - a ? 1 - (1 - u) * (1 - u) / k : (u - a / 2) / (1 - a); };
+  const screwS = tt => { const tau = tt - pick(0) - .35, c = Math.floor(tau / ROWT), v = tau - c * ROWT; return 4 * c + 4 * (v < SC_ADV ? trap(v / SC_ADV) : 1); };
   const REL = 3.55;                                          // release on the pallet, after the lift
   const palletSlot = (idx, px) => [px + (2 - (idx % 5)) * D];
   const HQ = { x: 0, y: 0, z: 0, closed: false, sheet: false };
@@ -1579,7 +1652,7 @@ function initScene() {
     let i = 0;
     while (i < tr.length - 2 && u >= tr[i + 1][0]) i++;
     const a = tr[i], b = tr[i + 1], e = ease(clamp((u - a[0]) / (b[0] - a[0])));
-    HQ.x = lerp(a[1], b[1], e); HQ.y = lerp(a[2], b[2], e); HQ.z = lerp(a[3], b[3], e);
+    HQ.x = lerp(a[1], b[1], e); HQ.y = lerp(a[2], b[2], e); HQ.z = lerp(a[3], b[3], e); HQ.yaw = a.length > 4 ? lerp(a[4], b[4], e) : 0;
   }
   // The sheet (5.6 x 4.6) must never pass over the robot column, where the arm rises: the robot carries it
   // along z = pallet row (dz > 3.7 from the base) or x = rack (dx > 4.2), never across the corner between them.
@@ -1619,11 +1692,11 @@ function initScene() {
     else if (u < 5.8) y = lerp(HC, TOP + HOFF, ease((u - 5.2) / .6));
     else if (u < 6.15) y = TOP + HOFF;
     else if (u < 6.65) y = lerp(TOP + HOFF, HC, ease((u - 6.15) / .5));
-    HQ.x = x; HQ.y = y; HQ.closed = u > 2.35 && u < 6.0;
+    HQ.x = x; HQ.y = y; HQ.yaw = 0; HQ.closed = u > 2.35 && u < 6.0;
     return HQ;
   }
   function outRobot(tt) {
-    const k0 = LEN / V + 12 * TC - 1.1;
+    const k0 = pick(0) - 1.1;
     const r = Math.floor((tt - k0) / ROWT);
     const co = pick(r) - 1.1, u = tt - co, idx = mod(r, 10);
     HQ.r = r; HQ.u = u; HQ.z = CZO;
@@ -1631,10 +1704,11 @@ function initScene() {
       const r4 = idx === 4 ? r : r - 1, s = tt - pick(r4);
       const ry = rackTop(outStack(pick(r4) + OUT_SP - .01)) + SH, px4 = OUT.px - 2 * D, RX = RK_OUT.x, HH = TOP + HOFF + .6;
       const CY = L1Y + 2.41 + .3 + HOFF;                    // full bottles clear the capped bottom layer
-      kf([[0, OUT.ex, TOP + HOFF, CZO], [.5, OUT.ex, CY, CZO], [1.1, px4, CY, CZO], [1.6, px4, L1Y + HOFF, CZO], [1.8, px4, L1Y + HOFF, CZO],
+      const A = Math.PI / 2, EZ = OUT.pz;
+      kf([[0, OUT.ex, TOP + HOFF, EZ, A], [.5, OUT.ex, CY, EZ, A], [1.1, px4, CY, CZO, 0], [1.6, px4, L1Y + HOFF, CZO], [1.8, px4, L1Y + HOFF, CZO],
         [2.05, px4, SY, CZO], [2.6, RX, SY, CZO], [3.45, RX, SY, RK_OUT.z], [3.8, RX, ry, RK_OUT.z], [4.0, RX, ry, RK_OUT.z],
         [4.35, RX, SY, RK_OUT.z], [5.2, RX, SY, CZO], [5.5, OUT.px, SY, CZO], [5.8, OUT.px, PSYO, CZO], [6.0, OUT.px, PSYO, CZO],
-        [6.25, OUT.px, SY, CZO], [7.1, OUT.ex, HH, CZO], [ROWT - 1.1, OUT.ex, HH, CZO], [OUT_SW, OUT.ex, TOP + HOFF, CZO]], s);
+        [6.25, OUT.px, SY, CZO, 0], [7.1, OUT.ex, HH, EZ, A], [ROWT - 1.1, OUT.ex, HH, EZ, A], [OUT_SW, OUT.ex, TOP + HOFF, EZ, A]], s);
       HQ.sheet = s >= OUT_SP && s < OUT_SL;
       HQ.closed = HQ.sheet || s < OUT_P4 - .05;
       HQ.carry = s < OUT_P4 && idx === 4; HQ.placed = idx === 4 && s >= OUT_P4;
@@ -1642,17 +1716,17 @@ function initScene() {
     }
     HQ.sheet = false; HQ.carry = u >= 1.0 && u < 4.65; HQ.placed = u >= 4.65;
     const px = OUT.px + (2 - idx % 5) * D, by = idx < 5 ? L1Y : L2YO, HH = TOP + HOFF + .6;
-    let x = OUT.ex, y = HH;
+    let x = OUT.ex, y = HH, w = 0;                          // w: 0 at the pick conveyor (tool along x), 1 at the pallet (tool along z)
     if (u < .7) y = lerp(HH, TOP + HOFF, ease(u / .7));
     else if (u < 1.1) y = TOP + HOFF;
     else if (u < 1.8) y = lerp(TOP + HOFF, HC, ease((u - 1.1) / .7));
-    else if (u < 3.6) { y = HC; x = lerp(OUT.ex, px, ease((u - 1.8) / 1.8)); }
-    else if (u < 4.3) { x = px; y = lerp(HC, by + HOFF, ease((u - 3.6) / .7)); }
-    else if (u < 4.65) { x = px; y = by + HOFF; }
-    else if (u < 5.35) { x = px; y = lerp(by + HOFF, HC, ease((u - 4.65) / .7)); }
-    else if (u < 6.95) { y = HC; x = lerp(px, OUT.ex, ease((u - 5.35) / 1.6)); }
+    else if (u < 3.6) { y = HC; w = ease((u - 1.8) / 1.8); x = lerp(OUT.ex, px, w); }
+    else if (u < 4.3) { x = px; w = 1; y = lerp(HC, by + HOFF, ease((u - 3.6) / .7)); }
+    else if (u < 4.65) { x = px; w = 1; y = by + HOFF; }
+    else if (u < 5.35) { x = px; w = 1; y = lerp(by + HOFF, HC, ease((u - 4.65) / .7)); }
+    else if (u < 6.95) { y = HC; w = 1 - ease((u - 5.35) / 1.6); x = lerp(OUT.ex, px, w); }
     else if (u < 7.55) y = lerp(HC, HH, ease((u - 6.95) / .6));
-    HQ.x = x; HQ.y = y; HQ.closed = u > .8 && u < 4.5;
+    HQ.x = x; HQ.y = y; HQ.z = lerp(OUT.pz, CZO, w); HQ.yaw = Math.PI / 2 * (1 - w); HQ.closed = u > .8 && u < 4.5;
     return HQ;
   }
 
@@ -1663,7 +1737,8 @@ function initScene() {
     partLab.visible = false;
     btex.offset.x = -frac(vt / SLAT / 64) * 64;
     tIn.offset.x = -frac(VT * t / .5 / 64) * 64;
-    tOut.offset.x = -frac(VT * t / .5 / 64) * 64;
+    tOut.offset.x = -frac(V * t / .5 / 64) * 64;
+    tAl.offset.x = -frac(1.6 * t / .5 / 64) * 64;
 
     // filler cycle: one carriage cycle every two bottles
     const tf = t - Fs / V, c = Math.floor(tf / (2 * TC)), tau = tf - c * 2 * TC, u = tau / (2 * TC), nA = 2 * c;
@@ -1709,6 +1784,7 @@ function initScene() {
     for (let n = nLo; n <= nHi; n++) {
       const s = vt - n * P;
       at(s, Q);
+      if (s > LEN - TRL) Q.z += (PZ - LZ) * ease((s - LEN + TRL) / TRL);   // parallel transfer onto the pick conveyor
       const fill = n < nA ? 1 : n <= nA + 1 ? fillNow : 0;
       let cap = null;
       if (s >= Ds) cap = [.1 * (1 - clamp((s - Ds) / 1.7)), .2 * (1 - clamp((s - Ds) / .7)), lerp(1.14, 1, ease(clamp((s - Hs0) / (Hs1 - Hs0))))];
@@ -1729,20 +1805,20 @@ function initScene() {
       put(iCap, cC++, chB.x - chDir.x * dd, chB.y - chDir.y * dd, chB.z - chDir.z * dd, 0, 0, 1, 1.14);
     }
 
-    /* infeed: pallet -> robot -> table -> funnel -> line */
-    const nm = Math.floor(t / TC) + 1;                     // the bottle in the funnel right now
-    { const p = 1 - (nm * TC - t) / TC, l = mod(nm, 4), zl = laneZ(CZI, l);
-      bottle(bez(IN.fx, IN.fx + 1.2, -17.3, -16, p), TOP, bez(zl, zl, CZI, CZI, p), 0, 0, null, 0); }
+    /* infeed: pallet -> robot -> drop table (rows move as rows) -> aligner (one bottle at a time) -> line */
     const H = inRobot(t);
     const rPlaced = H.u >= IN_CYC ? H.r : H.r - 1;          // last row already on the table
-    for (let n = nm + 1; n <= 4 * rPlaced + 3; n++) {
-      const r = Math.floor(n / 4), l = mod(n, 4);
-      let ahead = 0;
-      for (let k = 1; k <= 4; k++) { const m = n - 4 * k; ahead += t < dep(m) ? 1 : 1 - clamp((t - dep(m)) / (D / VT)); }
-      const x = Math.min(IN.fx - D * ahead, IN.xp + VT * (t - tPlace(r)));
-      bottle(x, TOP, laneZ(CZI, l), 0, 0, null, 0);
+    for (let r = rPlaced; r > rPlaced - 4; r--) {
+      let ahead = 0;                                         // rows still ahead on the table
+      for (let j = 1; j <= 3; j++) { const dl = dep(4 * (r - j) + 3); ahead += t < dl ? 1 : 1 - clamp((t - dl) / (D / VT)); }
+      const xr = Math.min(IN.fx - D * ahead, IN.xp + VT * (t - tPlace(r)));
+      for (let k = 0; k < 4; k++) {
+        const n = 4 * r + k, zl = laneZ(CZI, AL_ORDER[k]);
+        if (t < dep(n)) bottle(xr, TOP, zl, 0, 0, null, 0);
+        else if (t < n * TC) { const pp = (t - dep(n)) / TC; bottle(IN.fx + ALX * alH(pp), TOP, alZ(zl, pp), 0, 0, null, 0); }
+      }
     }
-    robotIn(H.x, H.y, H.z, H.closed);
+    robotIn(H.x, H.y, H.z, H.closed, 0);
     sheetIn.visible = H.sheet;
     if (H.sheet) sheetIn.position.set(H.x, H.y - SH, H.z);
     rackIn(inStack(t));
@@ -1765,28 +1841,25 @@ function initScene() {
       palIn.sheet.visible = showRows && t < tPlace(cyc * 10 + 4) + IN_SP;   // until the robot lifts it off
     }
 
-    /* outfeed: line -> divider -> table -> robot -> pallet */
+    /* outfeed: line -> parallel transfer -> accumulation -> pitch screw -> end stop -> robot -> pallet */
     const O = outRobot(t);
     const nTop = Math.floor((vt - LEN) / P);                // last bottle that left the line
-    for (let n = nTop; n > nTop - 40; n--) {
-      const r = Math.floor(n / 4), l = mod(n, 4), zl = laneZ(CZO, l);
-      const pr = pick(r);
-      if (t >= pr - .1) { if (r < O.r - 1) break; continue; }
-      if (t < ta(n)) {
-        const p = (t - te(n)) / TC;
-        bottle(bez(18, 19.3, OUT.ex0 - 1.2, OUT.ex0, p), TOP, bez(CZO, CZO, zl, zl, p), 0, 1, FULLCAP, 1);
-        continue;
+    {
+      const S = screwS(t), r0 = Math.floor((t - pick(0) + .1) / ROWT) + 1;
+      screwM.rotation.x = -2 * Math.PI * S;
+      let px = 1e9;
+      for (let n = 4 * r0; n <= nTop; n++) {
+        const sp = XP0 + D * (S - n);                       // place in the screw flights
+        const x = sp >= SX0 - 1e-9 ? sp : Math.min(18 + V * (t - te(n)), SX0, px - .88);
+        px = x;
+        bottle(x, TOP, PZ, 0, 1, FULLCAP, 1);
       }
-      let ahead = 0;
-      for (let k = 1; k <= 4; k++) { const pk2 = pick(r - k); ahead += t < pk2 ? 1 : 1 - clamp((t - pk2) / (D / VT)); }
-      const x = Math.min(OUT.ex0 + VT * (t - ta(n)), OUT.ex - D * ahead);
-      bottle(x, TOP, zl, 0, 1, FULLCAP, 1);
     }
-    robotOut(O.x, O.y, O.z, O.closed);
+    robotOut(O.x, O.y, O.z, O.closed, O.yaw);
     sheetOut.visible = O.sheet;
     if (O.sheet) sheetOut.position.set(O.x, O.y - SH, O.z);
     rackOut(outStack(t));
-    if (O.carry) for (let l = 0; l < 4; l++) bottle(O.x, O.y - HOFF, laneZ(CZO, l), 0, 1, FULLCAP, 1);
+    if (O.carry) for (let l = 0; l < 4; l++) { const o = (l - 1.5) * D; bottle(O.x + Math.sin(O.yaw) * o, O.y - HOFF, O.z + Math.cos(O.yaw) * o, 0, 1, FULLCAP, 1); }
     {
       const rLast = O.placed ? O.r : O.r - 1;               // last row on the pallet
       let off = 0, first = Math.floor(rLast / 10) * 10, last = rLast;
