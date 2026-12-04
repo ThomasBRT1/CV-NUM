@@ -338,7 +338,8 @@ p.mail{margin:0}
   const q = new URLSearchParams(location.search), src = q.get('src');
   if (src) { q.delete('src'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); }
   window.track = () => {};
-  if (GC && /\.github\.io$/.test(location.hostname)) {
+  let skip = false; try { skip = localStorage.getItem('skipgc') === 't'; } catch {}   // owner's own devices (set from stats.html)
+  if (GC && !skip && /\.github\.io$/.test(location.hostname)) {
     window.goatcounter = { no_onload: true };
     const s = document.createElement('script');
     s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.dataset.goatcounter = `https://${GC}.goatcounter.com/count`;
