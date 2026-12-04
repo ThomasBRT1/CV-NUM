@@ -4,6 +4,8 @@ Site CV interactif ouvert depuis le QR code du CV papier : une ligne d'embouteil
 
 - **Une seule page** : `index.html`, sans étape de build. Three.js r128 est chargé depuis cdnjs, les polices depuis Google Fonts.
 - **Glossaire** : [`CONTEXT.md`](CONTEXT.md) (scénario de défilement, phases, scans, centre de l'usine).
+- **En ligne** : https://thomasbrt1.github.io/CV-NUM/
+- **Trafic** : https://thomasbrt1.github.io/CV-NUM/stats.html, tableau de bord des visites (GoatCounter) : visiteurs, scans du QR code, clics dans le PDF, contacts. Il demande une clé API GoatCounter en lecture seule ; sans elle, rien ne s'affiche. Son fond Halftone (uibrik) se reconstruit avec `npm install && npm run build` dans `stats-bg/`, qui régénère `stats-bg.js` et `stats-bg.css`.
 - **Tests** : `node --test tests/story.test.mjs` (Node 18+, aucune dépendance). Ils vérifient le scénario de défilement, le scan et l'adaptation de la qualité d'affichage sur le code réellement livré dans `index.html`.
 
 ## Voir le site en local
