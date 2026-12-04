@@ -2019,6 +2019,8 @@ function initScene() {
   const LB1 = 3.0 - WZ, LB = LB1 + (27.9 - WX);
   const tdrop = k => (k + .55) * TW, tland = k => tdrop(k) + .35, tpick = k => tland(k) + LB / VB + .4;
   const tw2 = k => tpick(k) - .22 * TW, tplace = k => tw2(k) + .7 * TW;
+  // a row becomes two croissants when it leaves the curler (s = CURLED); count them for the readout
+  const CURLED = 7, croissantsMade = tt => 2 * Math.floor((V2 * tt - CURLED) / P2);
   const tFull = c => tplace(3 * c + 2), tAppear = c => tFull(c - 1) + 1.2;
   const jawY = u => u < .15 ? 2.85 : u < .5 ? lerp(2.85, 2.5, ease((u - .15) / .35)) : u < .58 ? 2.5 : lerp(2.5, 2.85, ease((u - .58) / .42));
   const jawGap = u => u < .15 ? lerp(.42, .13, ease(u / .15)) : u < .5 ? .13 : u < .58 ? lerp(.13, .42, ease((u - .5) / .08)) : .42;
@@ -2048,7 +2050,7 @@ function initScene() {
       for (const sd of [-1, 1]) {
         const x = o.x + nx * lat * sd, z = o.z + nz * lat * sd;
         if (s < 5) put2(iTri, nT++, x, o.y, z, 0, yw);
-        else if (s < 7) {
+        else if (s < CURLED) {
           const c = (s - 5) / 2;
           if (c < .7) put2(iTri, nT++, x - .3 * c, o.y, z, 0, yw, 1 - c, 1 + c * 2, 1 - .4 * c);
           put2(iRaw, nR++, x, o.y, z, 0, yw + Math.PI / 2, Math.min(1, c * 1.4), Math.min(1, c * 1.4), Math.min(1, c * 1.4));
@@ -2336,7 +2338,7 @@ function initScene() {
   const angEl = $('ang'), scanNEl = $('scanN'), scanPEl = $('scanP'), figEl = $('fig'), cntL = $('cntL');
   let lastAng = '', lastScanN = '', lastPct = -1, scanT0 = 0, lastFig = '', lastCnt = -1, lastCntL = '';
   const SCAN_MS = RM ? 1 : 3400;
-  const bagStart = Math.floor(tStart / TW);
+  const croStart = croissantsMade(tStart);
   addEventListener('resize', () => { heroH = hero.offsetHeight; });
   // after a nav jump, land directly on the matching state instead of replaying the scroll story
   snapScene = () => { heroH = hero.offsetHeight; rs = clamp(scrollY / Math.max(1, heroH - innerHeight)); };
@@ -2363,7 +2365,7 @@ function initScene() {
     setScan(st.scan);
     const scanTxt = st.scan.label, pctV = Math.round(st.scan.pct * 100), f1 = st.fig === 1;
     const figTxt = f1 ? 'Fig. 01 / Ligne d\'embouteillage' : 'Fig. 02 / Ligne de croissants surgelés';
-    const cntV = f1 ? exited(t) - exited(tStart) : Math.floor(t / TW) - bagStart, cntTxt = f1 ? 'bouteilles sorties de ligne' : 'sachets ensachés';
+    const cntV = f1 ? exited(t) - exited(tStart) : croissantsMade(t) - croStart, cntTxt = f1 ? 'bouteilles sorties de ligne' : 'croissants produits';
     const angTxt = `Lacet ${String(Math.round(mod(-curAz, 360))).padStart(3, '0')}° / Tangage ${String(Math.round(curEl)).padStart(2, '0')}°`;
     const rul = Math.round(-sy * .35 % (48 * 20));
     if (rul !== lastRul) { rulerIn.style.transform = `translate3d(0,${rul}px,0)`; lastRul = rul; }
