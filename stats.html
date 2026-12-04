@@ -236,7 +236,7 @@ function rows(el, list, opts = {}) {
     return `<div class="row ${cls}"><span>${esc(name)}</span><span class="n">${nf.format(x.count)} · ${pct(x.count, opts.of || tot)}</span><div class="bar"><i style="width:${(100 * x.count / max).toFixed(1)}%"></i></div></div>`;
   }).join('');
 }
-const SIZE_FR = { 'Phones': 'Téléphones', 'Large phones, small tablets': 'Grands téléphones', 'Tablets and small laptops': 'Tablettes, petits portables', 'Computer monitors': 'Ordinateurs', 'Computer monitors larger than HD': 'Grands écrans', '(not set)': 'Inconnu', '(unknown)': 'Inconnu' };
+const SIZE_FR = { phone: 'Téléphones', largephone: 'Grands téléphones', tablet: 'Tablettes, petits portables', desktop: 'Ordinateurs', desktophd: 'Grands écrans', unknown: 'Inconnu', 'Phones': 'Téléphones', 'Large phones, small tablets': 'Grands téléphones', 'Tablets and small laptops': 'Tablettes, petits portables', 'Computer monitors': 'Ordinateurs', 'Computer monitors larger than HD': 'Grands écrans', '(not set)': 'Inconnu', '(unknown)': 'Inconnu' };
 let regionFr = null; try { regionFr = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch {}
 const refName = x => /^cv-qr$/i.test(x.name) ? 'CV papier (QR code)' : /^cv-pdf$/i.test(x.name) ? 'CV en PDF (lien)' : x.name === '' || x.name === '(no data)' ? 'Accès direct' : x.name;
 
@@ -266,7 +266,7 @@ function render() {
   drawChart(series);
   rows($('refs'), R, { name: refName, cls: x => isCv(x.name) ? 'cv' : '', of: vis || undefined });
   rows($('funnel'), [{ name: 'Visiteurs', count: vis }, { name: 'Coordonnées affichées', count: shown }, { name: 'Clic sur l\'e-mail', count: mail }, { name: 'Clic sur le téléphone', count: tel }], { cls: x => x.name === 'Visiteurs' ? '' : 'ct', of: vis || 1 });
-  rows($('sizes'), sizes.stats, { name: x => SIZE_FR[x.name] || x.name });
+  rows($('sizes'), sizes.stats, { name: x => SIZE_FR[x.id] || SIZE_FR[x.name] || x.name || 'Inconnu' });
   rows($('locs'), locs.stats, { name: x => (regionFr && /^[A-Z]{2}$/.test(x.id || '') ? regionFr.of(x.id) : '') || x.name || 'Inconnu' });
   rows($('systems'), systems.stats);
   rows($('browsers'), browsers.stats);
