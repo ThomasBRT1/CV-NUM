@@ -19,7 +19,7 @@
    TYPE Geist 300/400 figures, Geist Mono labels (same as the site)
    SURFACE uibrik Halftone dots behind everything (stats-bg/, built to stats-bg.js); every surface on top is liquid glass
    LAYOUT key figures row, daily chart full width, then sources / contact funnel / devices in columns; one column on phones */
-:root{color-scheme:dark;--bg:#07080a;--card:#0e1013;--ink:#eef1f4;--mute:#858d97;--dim:#5a616a;--edge:rgba(238,241,244,.12);--acc:#8ab4ff;--ok:#7fd1a8;--bad:#ff9b8a;--mono:"Geist Mono",ui-monospace,monospace;--glass:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02)),rgba(9,11,15,.62);--glass-edge:rgba(255,255,255,.16);--glass-hi:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.05),inset 0 0 0 1px rgba(255,255,255,.04);--glass-drop:0 14px 40px rgba(0,0,0,.38);--blur:blur(22px) saturate(160%)}
+:root{color-scheme:dark;--bg:#07080a;--card:#0e1013;--ink:#eef1f4;--mute:#858d97;--dim:#5a616a;--edge:rgba(238,241,244,.12);--acc:#8ab4ff;--ok:#7fd1a8;--bad:#ff9b8a;--mono:"Geist Mono",ui-monospace,monospace;--glass:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02)),rgba(9,11,15,.62);--glass-edge:rgba(255,255,255,.16);--glass-hi:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.05),inset 0 0 0 1px rgba(255,255,255,.04);--glass-drop:0 14px 40px rgba(0,0,0,.38);--blur:blur(14px) saturate(150%)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 .bg{position:fixed;inset:0;z-index:0}
@@ -29,6 +29,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,system-u
 .mono{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-variant-numeric:tabular-nums}
 /* liquid glass: frosted backdrop, light gradient body, bright top edge, soft drop; a specular glint on panels */
 .glass{position:relative;background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--glass-hi),var(--glass-drop);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+/* a glass inside glass already sits on blurred pixels: a second backdrop pass costs GPU for nothing */
+.glass .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
 .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 60% at 15% -10%,rgba(255,255,255,.16),transparent 55%)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(12,14,18,.92)}}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:18px 22px;border-radius:22px}
