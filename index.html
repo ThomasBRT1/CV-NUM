@@ -1160,7 +1160,7 @@ function initScene() {
   box(.1, 2.0, .1, alu, -12.2, 1.0, -7.7);
 
   /* ---------- end-of-line cells: accumulation tables, pallets, 4-axis palletising robots, fencing ---------- */
-  const D = 1.15, ROWT = 4 * TC, VT = .9, HOFF = 2.62, HT = 1.0;
+  const D = 1.15, ROWT = 4 * TC, VT = .9, HOFF = 2.62, HT = 1.6;
   const laneZ = (cz, l) => cz + (l - 1.5) * D;
   const L1Y = .53, L2Y = .53 + 2.15 + .04;
   const L2YO = L1Y + 2.41 + .04;                // outfeed: full bottles are capped, the sheet rests on the caps
@@ -1298,13 +1298,19 @@ function initScene() {
   function carried() { const m = new T.Mesh(boxG(5.6, SHT, 4.6), card); m.castShadow = m.receiveShadow = true; m.visible = false; scene.add(m); return m; }
   const sheetIn = carried(), sheetOut = carried();
 
-  // 4-axis palletising robot with a 4-tulip pneumatic gripper
+  // 4-axis palletising robot with a 4-tulip pneumatic gripper, on a pedestal and with a long tool mast,
+  // so that the forearm passes above the gripper bar even when the hand is high and close to the column
+  const PED = 1.5;
   function robot(bx, bz) {
-    cyl(.95, .14, plastic, bx, .07, bz, stat, 32);
-    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; cyl(.06, .05, inox, bx + Math.cos(a) * .82, .16, bz + Math.sin(a) * .82, stat, 8); }
-    cyl(.85, .7, robotM, bx, .5, bz, stat, 36);
-    box(.5, .5, .25, cabM, bx - .3, .45, bz + .85);
-    const turret = new T.Group(); turret.position.set(bx, 0, bz); scene.add(turret);
+    box(1.9, .06, 1.9, safety, bx, .03, bz);
+    box(1.5, PED - .1, 1.5, motorM, bx, PED / 2, bz);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(.2, PED - .1, .2, jointM, bx + sx * .62, PED / 2, bz + sz * .62);
+    box(1.9, .08, 1.9, safety, bx, PED - .04, bz);
+    cyl(.95, .14, plastic, bx, PED + .07, bz, stat, 32);
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; cyl(.06, .05, inox, bx + Math.cos(a) * .82, PED + .16, bz + Math.sin(a) * .82, stat, 8); }
+    cyl(.85, .7, robotM, bx, PED + .5, bz, stat, 36);
+    box(.5, .5, .25, cabM, bx - .3, PED + .45, bz + .85);
+    const turret = new T.Group(); turret.position.set(bx, PED, bz); scene.add(turret);
     cyl(.75, .45, jointM, 0, 1.08, 0, turret, 36);
     box(1.0, 1.5, 1.2, robotM, .15, 2.0, 0, turret);
     cylZ(.42, 1.36, jointM, .35, 2.6, 0, turret, 28);
@@ -1341,7 +1347,7 @@ function initScene() {
       m.position.addVectors(a, b).multiplyScalar(.5);
       m.scale.set(1, L, 1);
     }
-    const L1 = 4.6, L2 = 4.8, R0 = .35, Y0 = 2.6;
+    const L1 = 4.6, L2 = 4.8, R0 = .35, Y0 = 2.6 + PED;
     const S = new T.Vector3(), E = new T.Vector3(), Wp = new T.Vector3(), hv = new T.Vector3(), tA = new T.Vector3(), tB = new T.Vector3();
     return function pose(hx, hy, hz, closed) {
       const wy = hy + HT, dx = hx - bx, dz = hz - bz, rho = Math.hypot(dx, dz);
@@ -1357,7 +1363,7 @@ function initScene() {
       place(upper, S, E); place(fore, E, Wp);
       tA.copy(S).addScaledVector(hv, -.5); tB.copy(E).addScaledVector(hv, -.5); place(par1, tA, tB);
       tA.copy(E).y += .45; tB.copy(Wp).y += .45; place(par2, tA, tB);
-      tA.set(bx - hv.x * .55, 1.9, bz - hv.z * .55); tB.copy(S).lerp(E, .3); place(spring, tA, tB);
+      tA.set(bx - hv.x * .55, 1.9 + PED, bz - hv.z * .55); tB.copy(S).lerp(E, .3); place(spring, tA, tB);
       jE.position.copy(E); jE.quaternion.setFromUnitVectors(UP, sideV);
       jW.position.copy(Wp); jW.quaternion.setFromUnitVectors(UP, sideV);
       flange.position.copy(Wp); flange.rotation.y = turret.rotation.y;
