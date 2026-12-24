@@ -1,6 +1,6 @@
 # Site CV — Thomas Brault
 
-Site CV interactif ouvert depuis le QR code du CV papier : une ligne d'embouteillage en 3D (Three.js) balayée par un scan LiDAR, qui se transforme en ligne de croissants surgelés au défilement, puis le parcours et le contact.
+Site CV interactif ouvert depuis le QR code du CV papier : une plateforme acier à deux étages modélisée en CAO, en 3D (Three.js), balayée par un scan LiDAR, qui se transforme en ligne de croissants surgelés au défilement, puis le parcours et le contact.
 
 - **Une seule page** : `index.html`, sans étape de build. Three.js r128 est chargé depuis cdnjs, les polices depuis Google Fonts.
 - **Glossaire** : [`CONTEXT.md`](CONTEXT.md) (scénario de défilement, phases, scans, centre de l'usine).

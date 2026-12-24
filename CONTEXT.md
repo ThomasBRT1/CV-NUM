@@ -5,7 +5,7 @@
 **Phase**: one segment of the scroll story, stored as `[start, length]` in `Story.PHASES`:
 tilt (top view → isometric), erase1, morph, build2, descend, erase2. Change timings there and nowhere else.
 
-**Line 1**: the bottling line (depalletiser → palletiser). Shown while the morph has not started.
+**Line 1**: the two-level steel platform, a static CAD model loaded from `plateforme.json` (delta-encoded shapes and their placed copies, exported from the 3D Builds design). Gratings are drawn as textured panels. Shown while the morph has not started; the camera frames it with its own box, then moves to line 2's box during the morph.
 
 **Line 2**: the frozen-croissant line (dough → cartons). Shown once the morph is complete. It is turned half a turn about the plant centre, so it reads left to right after the camera's 180° orbit.
 
