@@ -233,21 +233,7 @@ const status = $('status');
 const getJSON = f => fetch(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
 const three = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
 // the detailed model (gzip-compressed binary, a few MB) with its download progress; the light preview if it can't load
-const getHD = async f => {
-  if (!('DecompressionStream' in window)) throw new Error('no DecompressionStream');
-  const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status);
-  const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let got = 0;
-  for (;;) {
-    const { done, value } = await rd.read(); if (done) break;
-    parts.push(value); got += value.length;
-    if (total) status.textContent = `Chargement du modèle 3D détaillé… ${Math.min(99, Math.round(got / total * 100))} %`;
-  }
-  let blob = new Blob(parts);
-  const magic = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
-  if (magic[0] === 0x1f && magic[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
-  return CadModel.decode(await blob.arrayBuffer());
-};
-const model3d = getHD(pid + '.hd.bin').catch(e => { console.warn('detailed model unavailable, using the preview', e); return getJSON(pid + '.json'); });
+const model3d = CadModel.load(pid + '.hd.bin', f => { status.textContent = `Chargement du modèle 3D détaillé… ${Math.round(f * 100)} %`; }).catch(e => { console.warn('detailed model unavailable, using the preview', e); return getJSON(pid + '.json'); });
 Promise.all([three, model3d]).then(([, data]) => viewer(data)).catch(e => { console.error(e); status.textContent = "Le modèle 3D n'a pas pu se charger. Rechargez la page."; });
 
 function viewer(data) {

@@ -58,6 +58,22 @@ const CadModel = (() => {
     });
   }
 
+  // load(url, onProgress) → shapes of a detailed model; the file is gzip-compressed and may be served as is
+  async function load(url, onProgress) {
+    if (!('DecompressionStream' in window)) throw new Error('no DecompressionStream');
+    const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+    const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      parts.push(value); got += value.length;
+      if (total && onProgress) onProgress(Math.min(.99, got / total));
+    }
+    let blob = new Blob(parts);
+    const magic = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+    if (magic[0] === 0x1f && magic[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+    return decode(await blob.arrayBuffer());
+  }
+
   // build(T, data, parent, { style, span, cx, cz, anisotropy }) → { parts, box, panels }
   // The model is scaled to `span` along x, centred on (cx, cz) and stands on y = 0; box is its extent in the parent's axes.
   function build(T, data, parent, { style, span, cx = 0, cz = 0, anisotropy = 1 }) {
@@ -152,5 +168,5 @@ const CadModel = (() => {
     return { parts, box, panels };
   }
 
-  return { build, decode, STYLES };
+  return { build, decode, load, STYLES };
 })();

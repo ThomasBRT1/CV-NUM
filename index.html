@@ -237,7 +237,6 @@ p.mail{margin:0}
       <p class="label mono">(02) Projets</p>
       <div class="rule"></div>
       <h2 id="prTitle">Deux équipements modélisés en 3D, de l'ossature à la dernière vis.</h2>
-      <p class="method mono">Conception paramétrique assistée par IA</p>
     </header>
 
     <div class="projs">
@@ -1007,7 +1006,25 @@ function initScene(models) {
   pose(0, 0); setScan(Story.story(0, 0).scan);
   L2.visible = true; renderer.compile(scene, cam); L2.visible = false;
   renderer.compile(scene, cam); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam);
+  // the detailed models (*.hd.bin, about 3.5 MB) replace the light previews once downloaded; the point cloud and the
+  // boxes stay those of the previews, which cover the same shapes. Skipped when the visitor asks to save data.
+  const upgrade = async () => {
+    if (navigator.connection && navigator.connection.saveData) return;
+    try {
+      const [hp, hg] = await Promise.all([CadModel.load('plateforme.hd.bin'), CadModel.load('portique.hd.bin')]);
+      for (const [L, data, style, ref] of [[L1, hp, 'plateforme', PLAT], [L2, hg, 'portique', PORT]]) {
+        const old = L.children.slice(), vis = L.visible;
+        const hd = cadModel(data, L, style);
+        for (const o of L.children) if (!old.includes(o)) for (const m of [].concat(o.material)) { m.clippingPlanes = [solidPlane]; m.clipShadows = true; }
+        L.visible = true; renderer.compile(scene, cam); L.visible = vis;
+        for (const o of old) { L.remove(o); o.geometry.dispose(); for (const m of [].concat(o.material)) { if (m.map) m.map.dispose(); m.dispose(); } }
+        ref.parts = hd.parts;
+      }
+      renderer.shadowMap.needsUpdate = true;
+    } catch (e) { console.warn('detailed models unavailable, keeping the previews', e); }
+  };
   startScene = () => {
+    setTimeout(upgrade, 1200);
     stage.classList.add('on');
     scanT0 = performance.now() + (RM ? 0 : 500);
     setTimeout(() => { hudTop.classList.add('on'); hudBot.classList.add('on'); started = true; }, RM ? 0 : 700);
