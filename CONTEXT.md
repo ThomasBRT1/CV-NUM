@@ -11,7 +11,9 @@ tilt (top view → isometric), erase1, morph, build2, descend, erase2. Change ti
 
 **CAD model**: a 3D Builds design exported as JSON (delta-encoded shapes and their placed copies), built by `cadModel()`. Thin dense panels are redrawn: gratings as textured boxes, wire-mesh guards as see-through boxes. The camera frames each model with its own box and moves from one to the other during the morph.
 
-**Projets**: the portfolio section; each card's "Voir en 3D" scrolls back into the hero at the progress that shows its model (`VIEW_RS`).
+**Projets**: the portfolio section; each card's "Voir en 3D" scrolls back into the hero at the progress that shows its model (`VIEW_RS`), and "Détails du projet" opens its project page.
+
+**Project page**: `projet.html?p=plateforme|portique`, a viewer to turn, zoom and pan the model (standard views, panels hidden on demand), then its technical sheet taken from the design: composition, simulated tests, parts list, maintenance, service life, points to validate. `cad-model.js` builds the model for both pages.
 
 **Plant centre**: `Story.PLANT` `{cx, cz}`. Line 2's placement, the morph vortex and the camera target are all derived from it.
 

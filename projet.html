@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080a">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<meta name="robots" content="noindex">
+<title>Projet · Thomas Brault</title>
+<script src="cad-model.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&family=Geist:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* Project detail page: an interactive viewer of the CAD model, then its technical sheet. Same palette and type as index.html. */
+:root{color-scheme:dark;--bg:#07080a;--ink:#eef1f4;--mute:#858d97;--dim:#5a616a;--edge:rgba(238,241,244,.12);--acc:#8ab4ff;--mono:"Geist Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-size:12px;line-height:1.6;letter-spacing:.08em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.top{position:sticky;top:0;z-index:5;background:rgba(7,8,10,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--edge)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px}
+.top a{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-decoration:none;transition:color .2s ease-out}
+.top a:hover{color:var(--ink)}
+.top nav{display:flex;gap:24px}
+.top nav a[aria-current]{color:var(--ink)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:1px solid var(--acc);outline-offset:4px}
+header.head{padding:clamp(28px,5vw,56px) 0 clamp(20px,3vw,32px)}
+.label{color:var(--mute);margin:0 0 10px}
+h1{margin:0;font-weight:400;font-size:clamp(32px,5vw,60px);line-height:1.04;letter-spacing:-.04em}
+.lead{margin:18px 0 0;font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:var(--mute);max-width:46em}
+.viewer{position:relative;height:min(74vh,780px);min-height:380px;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);background:radial-gradient(ellipse 70% 70% at 50% 45%,#1a1d22 0,#0b0c0f 70%)}
+#gl{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+.ctrls{position:absolute;left:max(5vw,16px);right:max(5vw,16px);bottom:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.ctrls>*{pointer-events:auto}
+.ctl{color:var(--ink);background:rgba(7,8,10,.7);border:1px solid rgba(238,241,244,.3);border-radius:2px;min-height:40px;padding:0 14px;cursor:pointer;transition:border-color .2s ease,background-color .2s ease}
+.ctl:hover{border-color:var(--ink)}
+.ctl:active{transform:scale(.97)}
+.ctl[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.sep{width:1px;height:24px;background:var(--edge);margin:0 4px}
+.hint{position:absolute;top:14px;right:max(5vw,16px);margin:0;color:var(--dim);text-align:right}
+#status{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none;transition:opacity .4s ease}
+#status.out{opacity:0}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--edge)}
+.facts div{padding:22px 18px 20px 0;display:flex;flex-direction:column;gap:6px}
+.facts div+div{border-left:1px solid var(--edge);padding-left:18px}
+.facts b{font-weight:300;font-size:clamp(30px,3.6vw,44px);line-height:1;letter-spacing:-.03em}
+.facts span{color:var(--mute)}
+.sheet{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:16px 24px;margin-top:clamp(48px,7vw,96px)}
+.sheet .side .label{position:sticky;top:76px;padding-top:4px}
+.sheet .main{border-top:1px solid var(--edge);padding-top:18px}
+.sheet p{margin:0 0 12px;max-width:44em}
+.muted{color:var(--mute)}
+dl.spec{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:0;margin:0}
+dl.spec dt,dl.spec dd{margin:0;padding:12px 0;border-bottom:1px solid var(--edge)}
+dl.spec dt{color:var(--mute);padding-right:16px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;font:400 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:10px 12px 10px 0;border-bottom:1px solid var(--edge)}
+.tbl td{padding:11px 12px 11px 0;border-bottom:1px solid var(--edge);vertical-align:top}
+.tbl td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl .ref{font-family:var(--mono);font-size:12px;color:var(--mute);letter-spacing:.02em}
+.scroll{overflow-x:auto}
+details{border-bottom:1px solid var(--edge)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:14px 0;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--acc);font-family:var(--mono)}
+details[open] summary::after{content:"−"}
+ol.checks{margin:0;padding:0;list-style:none;counter-reset:c}
+ol.checks li{counter-increment:c;display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--edge)}
+ol.checks li::before{content:counter(c,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--acc);padding-top:4px}
+ol.checks b{font-weight:500}
+.note{color:var(--dim);margin-top:14px}
+.next{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:clamp(80px,10vw,140px) 0 0;padding:18px 0 calc(28px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--edge)}
+.next a{text-decoration:none;color:var(--mute)}
+.next a:hover{color:var(--ink)}
+.next a b{display:block;font:400 clamp(20px,2.4vw,28px)/1.2 Geist,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);text-transform:none;margin-top:4px}
+@media (max-width:900px){.sheet{grid-template-columns:1fr}.sheet .side .label{position:static}.facts{grid-template-columns:repeat(2,1fr)}.facts div:nth-child(3){border-left:0;padding-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--edge)}}
+@media (max-width:600px){.viewer{height:62vh}.hint{display:none}.top nav{gap:16px}dl.spec{grid-template-columns:1fr}dl.spec dt{border-bottom:0;padding-bottom:0}.tbl .hide-s{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<script>
+/* audience: same GoatCounter setup as index.html, only on the published site */
+{
+  const GC = 'thomasbrt';
+  window.track = () => {};
+  let skip = false; try { skip = localStorage.getItem('skipgc') === 't'; } catch {}
+  if (GC && !skip && /\.github\.io$/.test(location.hostname)) {
+    window.goatcounter = { no_onload: true };
+    const s = document.createElement('script');
+    s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.dataset.goatcounter = `https://${GC}.goatcounter.com/count`;
+    s.onload = () => { window.goatcounter.count({ path: location.pathname + location.search, referrer: document.referrer }); };
+    document.head.appendChild(s);
+  }
+}
+</script>
+
+<div class="top"><div class="wrap">
+  <a class="mono" href="index.html#projets">← Portfolio</a>
+  <nav class="mono" aria-label="Projets">
+    <a href="projet.html?p=plateforme" data-p="plateforme">Plateforme</a>
+    <a href="projet.html?p=portique" data-p="portique">Portique</a>
+  </nav>
+</div></div>
+
+<main>
+  <div class="wrap">
+    <header class="head">
+      <p class="label mono" id="kicker"></p>
+      <h1 id="title"></h1>
+      <p class="lead" id="lead"></p>
+    </header>
+  </div>
+
+  <section class="viewer" aria-label="Modèle 3D interactif">
+    <canvas id="gl" role="img"></canvas>
+    <p id="status" class="mono">Chargement du modèle 3D…</p>
+    <p class="hint mono">Glisser : tourner · Molette ou pincer : zoomer<br>Clic droit ou deux doigts : déplacer</p>
+    <div class="ctrls mono" id="ctrls">
+      <button class="ctl mono" type="button" data-v="iso">Iso</button>
+      <button class="ctl mono" type="button" data-v="top">Dessus</button>
+      <button class="ctl mono" type="button" data-v="front">Face</button>
+      <button class="ctl mono" type="button" data-v="side">Côté</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="ctl mono" type="button" id="panels" aria-pressed="true" hidden></button>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="facts" id="facts"></div>
+    <div id="sheet"></div>
+    <nav class="next mono" id="next" aria-label="Projet suivant"></nav>
+  </div>
+</main>
+
+<script>
+/* ---------- project data: from the 3D Builds designs (assemblies, tests and tabs) ---------- */
+const NOMEN = [["Patins axe Y", 4, "Michaud Chailly", "B24-GBXC-20-NL", "Patin à billes inox taille 20"], ["Patins axe X", 4, "Michaud Chailly", "B24-GBXC-20-NL", "Patin à billes inox taille 20"], ["Patins axe Z", 2, "Michaud Chailly", "B24-GBXC-25-NL", "Patin à billes inox taille 25"], ["Patins de fourche", 2, "Michaud Chailly", "B24-GBXC-20-NL", "Patin à billes inox taille 20"], ["Rails", 7, "Michaud Chailly", "B24-GBXR", "Rails inox 20 et 25, série GBXE, coupés à longueur"], ["Motoréducteur X", 1, "SEW-Usocome", "P5KG21-0007 CM3C63S", "Servo-réducteur coaxial i = 7"], ["Motoréducteur Y", 1, "SEW-Usocome", "P5KG21-0010 CM3C63S", "Servo-réducteur coaxial i = 10"], ["Motoréducteur Z", 1, "SEW-Usocome", "P5KG21-0010 CM3C63M", "Servo-réducteur i = 10 avec frein BK"], ["Motoréducteur tête", 1, "SEW-Usocome", "P5KG32-0050 CM3C63S", "Servo-réducteur coaxial i = 5"], ["Variateurs", 4, "SEW-Usocome", "MDA90A", "MOVIDRIVE modular : 3 × 0040, 1 × 0020"], ["Courroies Z", 1, "Michaud Chailly", "A8-32AT10-PU", "AT10 largeur 32, câbles inox ou aramide à demander"], ["Courroies X et Y", 3, "Michaud Chailly", "A8-25AT10-PU", "AT10 largeur 25, câbles inox ou aramide à demander"], ["Poulies AT10", 7, "Michaud Chailly", "référence à confirmer", "20 dents, inox, sur demande"], ["Roulements 6006 inox", 4, "NTN Europe (SNR)", "S.6006.2RS", "Entraînements X et Y"], ["Roulements 6207 inox", 3, "NTN Europe (SNR)", "S.6207.2RS", "Rotation et avant Z"], ["Roulement 6205 inox", 1, "NTN Europe (SNR)", "S.6205.2RS", "Arrière Z"], ["Roulements 6204 inox", 4, "NTN Europe (SNR)", "S.6204.2RS", "Renvois X et Y"], ["Vérin de fourche C1", 1, "Festo", "référence à confirmer", "Rond inox Ø20 course 180, 6 bar"], ["Capteurs B1 et B2", 2, "Festo", "574334", "Capteur de position"], ["Clapets CL1 et CL2", 2, "Festo", "HGL-1/8-B 530030", "Clapet piloté"], ["Régleurs RD1 et RD2", 2, "Festo", "GRLA-1/8 193145", "Régleur de débit"], ["Vanne V0", 1, "Festo", "MS4-EM1 541258", "Vanne cadenassable"], ["Filtre F1 et M1", 1, "Festo", "MS4-LFR 529157", "Filtre-régulateur avec manomètre"], ["Mise en pression D1", 1, "Festo", "MS4-DL 529531", "Démarreur progressif"], ["Îlot IL1", 1, "Festo", "référence à confirmer", "EV1, EV2, EV3"], ["Tuyau 6 et 8 mm", 1, "Festo", "197384 et 558287", "PUN-H 6X1 et 8X1,25, au mètre"], ["Ventouses VT1 à VT4", 4, "Coval", "VSAB50SIIM14C", "Ventouse à soufflet Ø50 silicone"], ["Générateur de vide GV1", 1, "Coval", "LEMAX90X14V", "LEMAX, NO, clapet, sans option S"], ["Verrou VF1", 1, "à choisir", "référence à confirmer", "Verrou mécanique à ressort"], ["Serre-rail FR1", 1, "Unicum (Nexen)", "référence à confirmer", "Serre sans air, 1 520 N au moins"], ["Chaînes porte-câbles", 3, "igus", "TH3.25.2/26.070.8", "Intérieur 69,5 mm, rayon 70"], ["Goulottes et chemins de câbles", null, "Niedax, Legrand", "LLK 60.100 E3, LLK 60.200 E3, CF30/100", "Goulottes et chemins de câbles inox 304, couvercles et fil Cablofil"], ["Pieds M16", 8, "Elesa+Ganter", "324525", "Vérin à rotule, embase Ø80, inox"], ["Chevilles M16", 4, "SPIT", "TRIGA Z A4 M16", "TRIGA Z inox A4, 120 N·m"], ["Tambour moteur", 1, "Interroll", "EC5000 D50", "D50, 24 V, IP66 et longueur à confirmer"], ["Jonc rond D10", 1, "Ammeraal Beltech", "référence à confirmer", "PU soudé, nuance à confirmer"], ["Porte de sécurité", 1, "Telemecanique", "référence à confirmer", "Interverrouillage de la porte"], ["Origines des axes", 3, "Telemecanique", "XS212SAPAM12", "Capteur inductif M12, non dessiné"], ["Vis et écrous A2-70", 710, "Emile Maurin", "voir Build it", "M5 à M16, ISO 4762 et DIN 985"], ["Tampons GN 453", 8, "Elesa+Ganter", "GN 453-50-58-M8-S-55", "Tampon caoutchouc 55 Shore A, Ø50 × 58, tige M8 × 23, inox"], ["Goupilles Ø6 et Ø8", 24, "Emile Maurin", "référence à confirmer", "ISO 8735 inox : 16 de 6 × 24, 8 de 8 × 30"], ["Paliers appliques", 2, "NTN Europe (SNR)", "SUCFL205N", "Palier inox arbre 25"]];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const PROJECTS = {
+  plateforme: {
+    kicker: 'Projet 01 · Structure métallique',
+    title: 'Plateforme acier à deux étages',
+    lead: "Plateforme d'accès sur deux niveaux, conçue pour être débitée, soudée et montée sur site : ossature poteaux-poutres contreventée, planchers en caillebotis, deux escaliers, garde-corps avec plinthes et ancrages au sol.",
+    panelsLabel: 'Caillebotis',
+    facts: [['708', 'pièces modélisées'], ['2', 'niveaux'], ['2', 'escaliers'], ['5', 'essais de charge simulés']],
+    sections: [
+      ['Composition', `<dl class="spec">
+        <dt>Ossature</dt><dd>Poteaux, poutres jusqu'à 5 m, solives, diagonales et tirants de contreventement. Acier S355J2H.</dd>
+        <dt>Planchers</dt><dd>Caillebotis de 30 mm en panneaux de 900 à 1 100 × 1 000 mm, avec attaches.</dd>
+        <dt>Accès</dt><dd>Deux escaliers : limons, marches et rampes.</dd>
+        <dt>Protection</dt><dd>Garde-corps à lisses et plinthes sur tout le pourtour des deux niveaux.</dd>
+        <dt>Fixation</dt><dd>Ancrages au sol M12 et M16, boulonnerie M12 et M16, platines, équerres et étriers.</dd>
+      </dl>`],
+      ['Essais simulés', `<p class="muted">Chaque élément porteur a été chargé dans le modèle, avec contrôle des vis, des boulons et des réactions d'appui.</p>
+      <table class="tbl"><thead><tr><th>Élément</th><th>Cas de charge</th></tr></thead><tbody>
+        <tr><td>Poutre de 5 m</td><td>10 personnes sur la travée</td></tr>
+        <tr><td>Solive</td><td>10 personnes</td></tr>
+        <tr><td>Limon d'escalier</td><td>Escalier chargé de 10 personnes</td></tr>
+        <tr><td>Garde-corps</td><td>Poussée horizontale sur la lisse</td></tr>
+        <tr><td>Rampe d'escalier</td><td>Poussée horizontale sur la main courante</td></tr>
+      </tbody></table>
+      <p class="note mono">Résultats calculés sur le modèle, à faire valider par un bureau de contrôle avant fabrication</p>`],
+      ['Fabrication', `<p>Le dossier comprend un guide de fabrication : débit des profilés, soudure des sous-ensembles, puis montage sur site.</p>`],
+    ],
+  },
+  portique: {
+    kicker: 'Projet 02 · Machine spéciale',
+    title: 'Portique de palettisation inox',
+    lead: "Portique cartésien qui palettise des cartons. Les cartons arrivent sur un convoyeur ; la tête les saisit par quatre ventouses, une fourche pneumatique les porte par-dessous, et le portique les dépose couche par couche sur la palette. Les palettes entrent et sortent par deux convoyeurs, derrière une clôture avec porte interverrouillée et barrages immatériels.",
+    panelsLabel: 'Clôture',
+    facts: [['3 + 1', 'axes linéaires + rotation'], ['4', 'servo-réducteurs SEW'], ['4', 'ventouses Ø50'], ['42', 'lignes de nomenclature']],
+    sections: [
+      ['Motorisation et guidage', `<div class="scroll"><table class="tbl"><thead><tr><th>Axe</th><th>Entraînement</th><th class="hide-s">Référence</th></tr></thead><tbody>
+        <tr><td>X</td><td>Servo-réducteur coaxial i = 7, courroie AT10</td><td class="ref hide-s">SEW P5KG21-0007 CM3C63S</td></tr>
+        <tr><td>Y</td><td>Servo-réducteur coaxial i = 10, deux courroies AT10</td><td class="ref hide-s">SEW P5KG21-0010 CM3C63S</td></tr>
+        <tr><td>Z</td><td>Servo-réducteur i = 10 avec frein, courroie en oméga, serre-rail</td><td class="ref hide-s">SEW P5KG21-0010 CM3C63M</td></tr>
+        <tr><td>Rotation</td><td>Servo-réducteur coaxial i = 5 sur la tête</td><td class="ref hide-s">SEW P5KG32-0050 CM3C63S</td></tr>
+      </tbody></table></div>
+      <p class="note mono">Variateurs MOVIDRIVE modular ×4 · Rails et patins à billes inox · Chaînes porte-câbles igus</p>`],
+      ['Préhension', `<dl class="spec">
+        <dt>Ventouses</dt><dd>Quatre ventouses à soufflet Ø50 en silicone, générateur de vide avec clapet.</dd>
+        <dt>Fourche</dt><dd>Fourche sur patins à billes, vérin inox Ø20 course 180 mm à 6 bar, verrou mécanique. La fourche porte le carton : le vide seul ne suffit pas.</dd>
+        <dt>Pneumatique</dt><dd>Vanne cadenassable, filtre-régulateur, démarreur progressif, îlot de distributeurs, clapets pilotés et régleurs de débit.</dd>
+      </dl>`],
+      ['Nomenclature d\'achat', `<details><summary class="mono"><span>Voir les 42 lignes</span></summary><div class="scroll"><table class="tbl"><thead><tr><th>Désignation</th><th>Qté</th><th>Fournisseur</th><th class="hide-s">Référence</th></tr></thead><tbody>
+        ${NOMEN.map(([n, q, s, r, d]) => `<tr><td>${esc(n)}<br><span class="muted">${esc(d)}</span></td><td class="n">${q ?? '—'}</td><td>${esc(s)}</td><td class="ref hide-s">${esc(r)}</td></tr>`).join('')}
+      </tbody></table></div></details>`],
+      ['Entretien', `<table class="tbl"><thead><tr><th>Opération</th><th>Périodicité</th></tr></thead><tbody>
+        <tr><td>Consignation : mât broché en position haute, sectionneur et vanne cadenassés</td><td class="n">Avant toute intervention</td></tr>
+        <tr><td>Contrôle du poste : ventouses, fuites d'air, verrou de fourche, arrêt d'urgence, porte</td><td class="n">Chaque jour</td></tr>
+        <tr><td>Graissage des patins</td><td class="n">500 h</td></tr>
+        <tr><td>Essai du frein du moteur Z et du serre-rail</td><td class="n">500 h ou 3 mois</td></tr>
+        <tr><td>Resserrage général au couple</td><td class="n">3 mois</td></tr>
+        <tr><td>Remplacement des ventouses, contrôle des butées</td><td class="n">6 mois</td></tr>
+        <tr><td>Filtre, silencieux et clapet de vide</td><td class="n">1 an</td></tr>
+        <tr><td>Courroies X, Y et Z</td><td class="n">2 à 3 ans</td></tr>
+        <tr><td>Galets et paliers de l'axe Z</td><td class="n">4 ans</td></tr>
+      </tbody></table>
+      <p class="note mono">Chaque opération est détaillée pas à pas dans le dossier, avec les couples de serrage</p>`],
+      ['Durée de vie estimée', `<p class="muted">Hypothèses : 8 cartons par minute, 4 000 heures par an. Les ventouses sont la première pièce d'usure, quelle que soit l'hypothèse.</p>
+      <table class="tbl"><thead><tr><th>Pièce d'usure</th><th>Plage estimée</th></tr></thead><tbody>
+        <tr><td>Ventouses</td><td class="n">0,16 à 1,6 an</td></tr>
+        <tr><td>Jonc du convoyeur</td><td class="n">1 à 5 ans</td></tr>
+        <tr><td>Courroies X, Y, Z</td><td class="n">2 à 6 ans</td></tr>
+        <tr><td>Tambour moteur</td><td class="n">2,5 à 7,5 ans</td></tr>
+        <tr><td>Câbles et tuyaux mobiles</td><td class="n">2,6 à 10 ans</td></tr>
+        <tr><td>Réducteurs SEW</td><td class="n">3 à 8 ans</td></tr>
+        <tr><td>Joints du vérin de fourche</td><td class="n">3 à 14 ans</td></tr>
+        <tr><td>Roulements des galets Z</td><td class="n">3,5 à 21 ans</td></tr>
+        <tr><td>Vide et distributeurs</td><td class="n">5 à 16 ans</td></tr>
+        <tr><td>Patins et rails</td><td class="n">9 à 54 ans</td></tr>
+      </tbody></table>`],
+      ['Avant fabrication', `<p class="muted">Points identifiés dans le dossier, à faire valider par les personnes compétentes.</p>
+      <ol class="checks">
+        <li><span><b>Retenue du mât.</b> Frein moteur et serre-rail d'au moins 1 520 N, essai de chute à réaliser.</span></li>
+        <li><span><b>Sécurité et marquage CE.</b> Analyse de risques ISO 12100, niveau de performance ISO 13849, distances ISO 13857.</span></li>
+        <li><span><b>Ancrage au sol.</b> Nature et épaisseur du béton à relever sur site.</span></li>
+        <li><span><b>Soudures et châssis.</b> Fatigue et modes propres à calculer par un bureau structure.</span></li>
+        <li><span><b>Maintien du carton.</b> Essais avec le vrai carton : humidité, arrêt d'urgence, coupure d'air.</span></li>
+        <li><span><b>Électricité.</b> Schéma et protections selon la NF EN 60204-1.</span></li>
+      </ol>`],
+    ],
+  },
+};
+
+const pid = PROJECTS[new URLSearchParams(location.search).get('p')] ? new URLSearchParams(location.search).get('p') : 'plateforme';
+const P = PROJECTS[pid];
+const $ = id => document.getElementById(id);
+document.title = P.title + ' · Thomas Brault';
+$('kicker').textContent = P.kicker; $('title').textContent = P.title; $('lead').textContent = P.lead;
+$('gl').setAttribute('aria-label', P.title + ' en 3D, à faire tourner et zoomer');
+document.querySelectorAll('.top nav a').forEach(a => { if (a.dataset.p === pid) a.setAttribute('aria-current', 'page'); });
+$('facts').innerHTML = P.facts.map(([v, l]) => `<div><b>${esc(v)}</b><span class="mono">${esc(l)}</span></div>`).join('');
+$('sheet').innerHTML = P.sections.map(([h, body], i) => `<section class="sheet" aria-labelledby="s${i}"><div class="side"><p class="label mono" id="s${i}">(${String(i + 1).padStart(2, '0')}) ${esc(h)}</p></div><div class="main">${body}</div></section>`).join('');
+const other = pid === 'plateforme' ? 'portique' : 'plateforme';
+$('next').innerHTML = `<a href="index.html#projets">Retour<b>Portfolio</b></a><a href="projet.html?p=${other}" style="text-align:right">Projet suivant<b>${esc(PROJECTS[other].title)}</b></a>`;
+
+/* ---------- viewer: three.js r128, a small orbit control, renders only when something changes ---------- */
+const status = $('status');
+const getJSON = f => fetch(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
+const three = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+Promise.all([three, getJSON(pid + '.json')]).then(([, data]) => viewer(data)).catch(e => { console.error(e); status.textContent = "Le modèle 3D n'a pas pu se charger. Rechargez la page."; });
+
+function viewer(data) {
+  const T = THREE, canvas = $('gl');
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+  const scene = new T.Scene();
+  {
+    const pm = new T.PMREMGenerator(renderer), env = new T.Scene();
+    env.add(new T.Mesh(new T.BoxGeometry(90, 24, 90), new T.MeshBasicMaterial({ color: 0x15171a, side: T.BackSide })));
+    const lm = new T.MeshBasicMaterial({ color: 0xffffff }); lm.color.setScalar(4);
+    for (let x = -30; x <= 30; x += 12) for (const z of [-14, 0, 14]) { const p = new T.Mesh(new T.PlaneGeometry(9, 1.4), lm); p.rotation.x = Math.PI / 2; p.position.set(x, 11.8, z); env.add(p); }
+    scene.environment = pm.fromScene(env, .03).texture; pm.dispose();
+  }
+  scene.add(new T.HemisphereLight(0xdfe8ff, 0x0b0c0e, .45));
+  const sun = new T.DirectionalLight(0xf1f5ff, 2.0);
+  sun.position.set(-8, 34, 12).normalize().multiplyScalar(30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 70 });
+  sun.shadow.bias = -.0005; sun.shadow.normalBias = .01;
+  scene.add(sun);
+  const model = CadModel.build(T, data, scene, { style: pid, span: 10, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+  const floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.ShadowMaterial({ opacity: .45 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const B = model.box, target0 = new T.Vector3((B.x0 + B.x1) / 2, B.h * .42, (B.z0 + B.z1) / 2);
+  const radius = .5 * Math.hypot(B.x1 - B.x0, B.h, B.z1 - B.z0);
+  const cam = new T.PerspectiveCamera(32, 1, .05, 400);
+
+  // the wire-mesh guard or the gratings can be hidden to see inside
+  const pb = $('panels');
+  if (model.panels.length) {
+    pb.hidden = false; pb.textContent = P.panelsLabel;
+    pb.onclick = () => { const on = pb.getAttribute('aria-pressed') !== 'true'; pb.setAttribute('aria-pressed', on); model.panels.forEach(m => m.visible = on); dirty = true; };
+  }
+
+  // orbit state: azimuth, elevation (degrees), distance, target; `goal` is eased toward for smooth views
+  const D2R = Math.PI / 180;
+  const VIEWS = { iso: [-35, 28], top: [0, 89], front: [0, 4], side: [90, 4] };
+  // the bounding sphere is loose around a wide, flat model: .8 of it fills a landscape view; a portrait one keeps all of it
+  const fitDist = () => { const v = cam.fov * D2R / 2, h = Math.atan(Math.tan(v) * cam.aspect); return radius * (cam.aspect < 1 ? 1 : .8) / Math.sin(Math.min(v, h)); };
+  const cur = { az: -35, el: 28, d: 1, t: target0.clone() }, goal = { az: -35, el: 28, d: 1, t: target0.clone() };
+  let dirty = true;
+  function setView(v) { const [az, el] = VIEWS[v]; goal.az = az; goal.el = el; goal.d = fitDist(); goal.t.copy(target0); dirty = true; }
+  document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true;
+  }
+  addEventListener('resize', resize); resize();
+  cur.d = goal.d = fitDist();
+
+  // pointers: one drags to rotate (or pans with the right button / shift), two pinch to zoom and pan
+  const ptrs = new Map(); let lastPinch = 0, lastMid = null;
+  const pan = (dx, dy) => {
+    const k = goal.d * Math.tan(cam.fov * D2R / 2) * 2 / canvas.clientHeight;
+    const right = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    goal.t.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+  };
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, s: e.shiftKey }); lastPinch = 0; lastMid = null; });
+  canvas.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 1) {
+      if (p.b === 2 || p.s) pan(dx, dy);
+      else { goal.az -= dx * .35; goal.el = Math.min(89, Math.max(-5, goal.el + dy * .3)); }
+    } else if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()], dist = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (lastPinch) goal.d = Math.min(radius * 8, Math.max(radius * .25, goal.d * lastPinch / dist));
+      if (lastMid) pan(mid.x - lastMid.x, mid.y - lastMid.y);
+      lastPinch = dist; lastMid = mid;
+    }
+    dirty = true;
+  });
+  const up = e => { ptrs.delete(e.pointerId); lastPinch = 0; lastMid = null; };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); goal.d = Math.min(radius * 8, Math.max(radius * .25, goal.d * Math.exp(e.deltaY * .0012))); dirty = true; }, { passive: false });
+  canvas.addEventListener('dblclick', () => setView('iso'));
+
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame() {
+    requestAnimationFrame(frame);
+    const k = RM ? 1 : .2;
+    const close = Math.abs(goal.az - cur.az) < .01 && Math.abs(goal.el - cur.el) < .01 && Math.abs(goal.d - cur.d) < radius * 1e-4 && goal.t.distanceTo(cur.t) < radius * 1e-4;
+    if (!dirty && close) return;
+    cur.az += (goal.az - cur.az) * k; cur.el += (goal.el - cur.el) * k; cur.d += (goal.d - cur.d) * k; cur.t.lerp(goal.t, k);
+    const el = cur.el * D2R, az = cur.az * D2R;
+    cam.position.set(cur.t.x + cur.d * Math.cos(el) * Math.sin(az), cur.t.y + cur.d * Math.sin(el), cur.t.z + cur.d * Math.cos(el) * Math.cos(az));
+    cam.lookAt(cur.t); cam.updateMatrixWorld();
+    renderer.render(scene, cam); dirty = false;
+  }
+  frame();
+  status.classList.add('out');
+}
+</script>
+</body>
+</html>
