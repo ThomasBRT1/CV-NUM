@@ -232,7 +232,23 @@ $('next').innerHTML = `<a href="index.html#projets">Retour<b>Portfolio</b></a><a
 const status = $('status');
 const getJSON = f => fetch(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
 const three = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-Promise.all([three, getJSON(pid + '.json')]).then(([, data]) => viewer(data)).catch(e => { console.error(e); status.textContent = "Le modèle 3D n'a pas pu se charger. Rechargez la page."; });
+// the detailed model (gzip-compressed binary, a few MB) with its download progress; the light preview if it can't load
+const getHD = async f => {
+  if (!('DecompressionStream' in window)) throw new Error('no DecompressionStream');
+  const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status);
+  const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    parts.push(value); got += value.length;
+    if (total) status.textContent = `Chargement du modèle 3D détaillé… ${Math.min(99, Math.round(got / total * 100))} %`;
+  }
+  let blob = new Blob(parts);
+  const magic = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  if (magic[0] === 0x1f && magic[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  return CadModel.decode(await blob.arrayBuffer());
+};
+const model3d = getHD(pid + '.hd.bin').catch(e => { console.warn('detailed model unavailable, using the preview', e); return getJSON(pid + '.json'); });
+Promise.all([three, model3d]).then(([, data]) => viewer(data)).catch(e => { console.error(e); status.textContent = "Le modèle 3D n'a pas pu se charger. Rechargez la page."; });
 
 function viewer(data) {
   const T = THREE, canvas = $('gl');
@@ -303,7 +319,7 @@ function viewer(data) {
       else { goal.az -= dx * .35; goal.el = Math.min(89, Math.max(-5, goal.el + dy * .3)); }
     } else if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()], dist = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      if (lastPinch) goal.d = Math.min(radius * 8, Math.max(radius * .25, goal.d * lastPinch / dist));
+      if (lastPinch) goal.d = Math.min(radius * 8, Math.max(radius * .06, goal.d * lastPinch / dist));
       if (lastMid) pan(mid.x - lastMid.x, mid.y - lastMid.y);
       lastPinch = dist; lastMid = mid;
     }
@@ -311,7 +327,7 @@ function viewer(data) {
   });
   const up = e => { ptrs.delete(e.pointerId); lastPinch = 0; lastMid = null; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); goal.d = Math.min(radius * 8, Math.max(radius * .25, goal.d * Math.exp(e.deltaY * .0012))); dirty = true; }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); goal.d = Math.min(radius * 8, Math.max(radius * .06, goal.d * Math.exp(e.deltaY * .0012))); dirty = true; }, { passive: false });
   canvas.addEventListener('dblclick', () => setView('iso'));
 
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;

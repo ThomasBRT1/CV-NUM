@@ -13,7 +13,9 @@ tilt (top view → isometric), erase1, morph, build2, descend, erase2. Change ti
 
 **Projets**: the portfolio section; each card's "Voir en 3D" scrolls back into the hero at the progress that shows its model (`VIEW_RS`), and "Détails du projet" opens its project page.
 
-**Project page**: `projet.html?p=plateforme|portique`, a viewer to turn, zoom and pan the model (standard views, panels hidden on demand), then its technical sheet taken from the design: composition, simulated tests, parts list, maintenance, service life, points to validate. `cad-model.js` builds the model for both pages.
+**Project page**: `projet.html?p=plateforme|portique`, a viewer to turn, zoom and pan the model (standard views, panels hidden on demand), then its technical sheet taken from the design: composition, simulated tests, parts list, maintenance, service life. `cad-model.js` builds the model for both pages.
+
+**Detailed model**: `plateforme.hd.bin` and `portique.hd.bin`, the full CAD meshes exported with the 3D Builds kernel (`--built`), simplified to about 0.6 mm, gzip-compressed (about 1 MB and 2.5 MB). Only the project page loads them, with a download progress; the home page keeps the light `*.json` preview, which is also the fallback. Each shape's points are quantised to 16 bits over its box, with normals split at a 35° crease, so curved parts render smooth. Gratings and wire mesh come as their box alone and are drawn textured; on the gantry, the full guard sheets hide with the wire mesh.
 
 **Plant centre**: `Story.PLANT` `{cx, cz}`. Line 2's placement, the morph vortex and the camera target are all derived from it.
 
