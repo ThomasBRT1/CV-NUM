@@ -5,9 +5,13 @@
 **Phase**: one segment of the scroll story, stored as `[start, length]` in `Story.PHASES`:
 tilt (top view → isometric), erase1, morph, build2, descend, erase2. Change timings there and nowhere else.
 
-**Line 1**: the two-level steel platform, a static CAD model loaded from `plateforme.json` (delta-encoded shapes and their placed copies, exported from the 3D Builds design). Gratings are drawn as textured panels. Shown while the morph has not started; the camera frames it with its own box, then moves to line 2's box during the morph.
+**Line 1**: the two-level steel platform, loaded from `plateforme.json`. Shown while the morph has not started.
 
-**Line 2**: the frozen-croissant line (dough → cartons). Shown once the morph is complete. It is turned half a turn about the plant centre, so it reads left to right after the camera's 180° orbit.
+**Line 2**: the stainless palletising gantry, loaded from `portique.json`. Shown once the morph is complete. It is turned half a turn about the plant centre, so the camera faces it after its 180° orbit.
+
+**CAD model**: a 3D Builds design exported as JSON (delta-encoded shapes and their placed copies), built by `cadModel()`. Thin dense panels are redrawn: gratings as textured boxes, wire-mesh guards as see-through boxes. The camera frames each model with its own box and moves from one to the other during the morph.
+
+**Projets**: the portfolio section; each card's "Voir en 3D" scrolls back into the hero at the progress that shows its model (`VIEW_RS`).
 
 **Plant centre**: `Story.PLANT` `{cx, cz}`. Line 2's placement, the morph vortex and the camera target are all derived from it.
 
