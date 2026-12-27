@@ -10,7 +10,7 @@
 
 **CAD model**: a 3D Builds design exported as JSON (delta-encoded shapes and their placed copies), built by `cadModel()`. Thin dense panels are redrawn: gratings as textured boxes, wire-mesh guards as see-through boxes. The camera frames each model with its own box and moves from one to the other during the morph.
 
-**Projets**: the portfolio section, one card per model; each card's "Voir en 3D" goes back up to the hero and switches to its model, and "Détails du projet" opens its project page.
+**Projets**: the portfolio section, one card per model; its picture and "Détails du projet" open its project page.
 
 **Project page**: `projet.html?p=plateforme|portique|convoyeur`, a viewer to turn, zoom and pan the model (standard views, panels hidden on demand), then its technical sheet taken from the design: composition, simulated tests, parts list, maintenance, service life. `cad-model.js` builds the model for both pages.
 

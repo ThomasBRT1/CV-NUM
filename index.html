@@ -251,31 +251,31 @@ p.mail{margin:0}
 
     <div class="projs">
       <article class="proj rv" aria-labelledby="pj1">
-        <button class="shot" type="button" data-view="plateforme" aria-label="Voir la plateforme en 3D"><img src="img/plateforme.jpg" alt="Plateforme acier à deux étages en vue isométrique : ossature bleue, planchers en caillebotis, escaliers et garde-corps jaunes" width="1200" height="750" loading="lazy"></button>
+        <a class="shot" href="projet.html?p=plateforme" aria-label="Voir les détails de la plateforme"><img src="img/plateforme.jpg" alt="Plateforme acier à deux étages en vue isométrique : ossature bleue, planchers en caillebotis, escaliers et garde-corps jaunes" width="1200" height="750" loading="lazy"></a>
         <p class="mono k">Projet 01 · Structure métallique</p>
         <h3 id="pj1">Plateforme acier à deux étages</h3>
         <p class="desc">Plateforme d'accès sur deux niveaux : ossature poteaux-poutres contreventée, planchers en caillebotis, deux escaliers, garde-corps avec plinthes et ancrages au sol. Les poutres, solives, limons et garde-corps ont été vérifiés sous charge.</p>
         <ul class="facts mono"><li><b>708</b>pièces</li><li><b>2</b>niveaux</li><li><b>2</b>escaliers</li></ul>
         <ul class="chips"><li>Ossature</li><li>Caillebotis</li><li>Garde-corps</li><li>Vérification des charges</li></ul>
-        <div class="acts"><a class="ctl mono" href="projet.html?p=plateforme">Détails du projet</a><button class="ctl mono" type="button" data-view="plateforme">Voir en 3D</button></div>
+        <div class="acts"><a class="ctl mono" href="projet.html?p=plateforme">Détails du projet</a></div>
       </article>
       <article class="proj rv" aria-labelledby="pj2">
-        <button class="shot" type="button" data-view="portique" aria-label="Voir le portique en 3D"><img src="img/portique.jpg" alt="Portique de palettisation inox en vue isométrique : enceinte grillagée, axes du portique, tête de préhension bleue et convoyeurs à palettes" width="1200" height="750" loading="lazy"></button>
+        <a class="shot" href="projet.html?p=portique" aria-label="Voir les détails du portique"><img src="img/portique.jpg" alt="Portique de palettisation inox en vue isométrique : enceinte grillagée, axes du portique, tête de préhension bleue et convoyeurs à palettes" width="1200" height="750" loading="lazy"></a>
         <p class="mono k">Projet 02 · Machine spéciale</p>
         <h3 id="pj2">Portique de palettisation inox</h3>
         <p class="desc">Portique cartésien qui palettise des cartons : trois axes sur rails à billes, entraînés par des servo-réducteurs, et une tête de préhension rotative à quatre ventouses. Autour : convoyeurs d'entrée et de sortie des palettes, clôture de protection avec barrages immatériels et armoire électrique.</p>
         <ul class="facts mono"><li><b>3</b>axes asservis</li><li><b>4</b>ventouses</li><li><b>2</b>convoyeurs à palettes</li></ul>
         <ul class="chips"><li>Nomenclature d'achat</li><li>Schéma pneumatique</li><li>Plan d'entretien</li><li>Durée de vie</li></ul>
-        <div class="acts"><a class="ctl mono" href="projet.html?p=portique">Détails du projet</a><button class="ctl mono" type="button" data-view="portique">Voir en 3D</button></div>
+        <div class="acts"><a class="ctl mono" href="projet.html?p=portique">Détails du projet</a></div>
       </article>
       <article class="proj rv" aria-labelledby="pj3">
-        <button class="shot" type="button" data-view="convoyeur" aria-label="Voir le convoyeur en 3D"><img src="img/convoyeur.jpg" alt="Convoyeur élévateur inox en vue isométrique : bande bleue à tasseaux en pente, guides latéraux, nez relevable et armoire électrique sur pied" width="1200" height="750" loading="lazy"></button>
+        <a class="shot" href="projet.html?p=convoyeur" aria-label="Voir les détails du convoyeur"><img src="img/convoyeur.jpg" alt="Convoyeur élévateur inox en vue isométrique : bande bleue à tasseaux en pente, guides latéraux, nez relevable et armoire électrique sur pied" width="1200" height="750" loading="lazy"></a>
         <p class="mono k">Projet 03 · Convoyage agroalimentaire</p>
         <h3 id="pj3">Convoyeur élévateur agroalimentaire</h3>
         <p class="desc">Convoyeur inox qui monte les produits de 0,2 à 2 m de haut sur une pente à 45° : bande alimentaire à tasseaux, motoréducteur et variateur, guides latéraux escamotables et nez relevable pour le nettoyage, armoire électrique et arrêts d'urgence.</p>
         <ul class="facts mono"><li><b>45°</b>de pente</li><li><b>26</b>tasseaux</li><li><b>8</b>guides escamotables</li></ul>
         <ul class="chips"><li>Inox 316L</li><li>Démontage rapide</li><li>Armoire électrique</li><li>Vérification des charges</li></ul>
-        <div class="acts"><a class="ctl mono" href="projet.html?p=convoyeur">Détails du projet</a><button class="ctl mono" type="button" data-view="convoyeur">Voir en 3D</button></div>
+        <div class="acts"><a class="ctl mono" href="projet.html?p=convoyeur">Détails du projet</a></div>
       </article>
     </div>
 
@@ -609,10 +609,6 @@ function exitLoader() {
   links[1].addEventListener('click', ev => { ev.preventDefault(); jump(pj.getBoundingClientRect().top + scrollY - 96); });
   links[2].addEventListener('click', ev => { ev.preventDefault(); jump(pc.getBoundingClientRect().top + scrollY - 96); });
   links[3].addEventListener('click', ev => { ev.preventDefault(); jump(ct.getBoundingClientRect().top + scrollY - 72); });
-  // "Voir en 3D": back up to the hero and show that model
-  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-    jump(0); pickScene(Story.MODELS.indexOf(b.dataset.view));
-  }));
   const brand = $('brand'); brand.addEventListener('click', toTop);
   if (!RM) setTimeout(() => { brand.classList.add('scan'); setTimeout(() => brand.classList.remove('scan'), 1000); }, 1400);
   let cur = 'hero', tick = false;
