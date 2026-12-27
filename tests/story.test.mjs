@@ -1,4 +1,4 @@
-// Tests for the scroll-story and scan modules, run against the exact code shipped in index.html.
+// Tests for the model selector and scan modules, run against the exact code shipped in index.html.
 // Run: node --test tests/story.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,89 +7,60 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const src = html.match(/<script id="story">([\s\S]*?)<\/script>/);
 assert.ok(src, 'index.html must contain <script id="story">');
-const { story, scanState, PLANT, SX0, SX1, dprFor, quality, QUALITY_LEVELS, PIXEL_BUDGET } = new Function(src[1] + '\nreturn Story;')();
+const { intro, show, scanState, PLANT, SX0, SX1, MODELS, SWITCH, SWITCH_MS, dprFor, quality, QUALITY_LEVELS, PIXEL_BUDGET } = new Function(src[1] + '\nreturn Story;')();
 
 const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg}: ${a} != ${b}`);
-const RS = Array.from({ length: 1001 }, (_, i) => i / 1000);
+const T = Array.from({ length: 1201 }, (_, i) => i * SWITCH_MS / 1200);
+const shown = scan => scanState(scan).planeConst === 1e5 && !scanState(scan).cloudVisible;
 
-/* Oracle: the frame() phase logic and setScan() formulas as they were before the refactor (v27). */
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const lerp = (a, b, t) => a + (b - a) * t;
-const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-function oracle(rs, pi) {
-  const k = ease(clamp((rs - .01) / .15));
-  const pe1 = clamp((rs - .19) / .11);
-  const m = clamp((rs - .31) / .17);
-  const pb = clamp((rs - .5) / .12);
-  const q = ease(clamp((rs - .75) / .23));
-  const pe2 = clamp((q - .08) / .8);
-  const line2 = m >= 1;
-  let set, scanTxt, pct, uM;
-  const setScan = (sx, dir, morph, mir = false) => {
-    const on = !morph && sx > SX0 && sx < SX1, g = mir ? -1 : 1;
-    set = {
-      planeNx: -g, planeConst: sx >= SX1 ? 1e5 : mir ? sx - 1 : sx, uSg: morph ? 1 : g,
-      uSx: morph ? -1e5 : mir ? sx - 1 : sx, cloudVisible: morph || sx < SX1, beamVisible: on,
-      beamX: on ? (mir ? 1 - sx : sx) : null, beamScaleX: on ? dir * g : null,
-    };
-  };
-  if (m <= 0) {
-    uM = 0;
-    const sxI = lerp(SX0, SX1, ease(pi)), sxE = lerp(SX1, SX0, ease(pe1));
-    if (sxE < sxI) setScan(sxE, -1, false); else setScan(sxI, 1, false);
-    scanTxt = pe1 > 0 ? 'Scan 02' : 'Scan 01'; pct = pe1 > 0 ? pe1 : pi;
-  } else if (!line2 || pb <= 0) {
-    uM = m; setScan(SX0, 1, true);
-    scanTxt = 'Recalage'; pct = m;
-  } else {
-    uM = 1;
-    const sxB = lerp(SX0, SX1, ease(pb)), sxE = lerp(SX1, SX0, ease(pe2));
-    if (sxE < sxB) setScan(sxE, -1, false, true); else setScan(sxB, 1, false, true);
-    scanTxt = pe2 > 0 ? 'Scan 04' : 'Scan 03'; pct = pe2 > 0 ? pe2 : pb;
-  }
-  return {
-    k, q, m, uM, l1Visible: m <= 0, l2Visible: line2, set, scanTxt, pct, fig: m < .5 ? 1 : 2,
-    stageOpacity: Math.round((1 - .5 * q) * 100) / 100, hudOpacity: clamp(1 - q * 2),
-  };
-}
+test('the intro builds the first model from points', () => {
+  const s0 = intro(0), s1 = intro(1);
+  assert.equal(s0.visible, 0); assert.equal(s0.scan.label, 'Scan 01');
+  close(s0.scan.sx, SX0, 'nothing built at the start'); assert.ok(scanState(s0.scan).cloudVisible);
+  assert.ok(shown(s1.scan), 'whole model shown at the end'); assert.ok(s1.done);
+  assert.ok(!intro(.5).done);
+});
 
-test('story + scanState reproduce the previous scroll story exactly', () => {
-  for (const pi of [0, .4, 1]) for (const rs of RS) {
-    const o = oracle(rs, pi), st = story(rs, pi), sc = scanState(st.scan), at = `rs=${rs} pi=${pi}`;
-    close(st.k, o.k, `k ${at}`); close(st.q, o.q, `q ${at}`); close(st.m, o.m, `m ${at}`);
-    close(st.m, o.uM, `uM ${at}`);
-    assert.equal(st.l1Visible, o.l1Visible, `l1 ${at}`);
-    assert.equal(st.l2Visible, o.l2Visible, `l2 ${at}`);
-    assert.equal(st.scan.label, o.scanTxt, `label ${at}`);
-    close(st.scan.pct, o.pct, `pct ${at}`);
-    assert.equal(st.fig, o.fig, `fig ${at}`);
-    close(st.stageOpacity, o.stageOpacity, `stage ${at}`);
-    close(st.hudOpacity, o.hudOpacity, `hud ${at}`);
-    for (const key of ['planeNx', 'planeConst', 'uSg', 'uSx']) close(sc[key], o.set[key], `${key} ${at}`);
-    assert.equal(sc.cloudVisible, o.set.cloudVisible, `cloud ${at}`);
-    assert.equal(sc.beamVisible, o.set.beamVisible, `beam ${at}`);
-    if (sc.beamVisible) { close(sc.beamX, o.set.beamX, `beamX ${at}`); close(sc.beamScaleX, o.set.beamScaleX, `beamScale ${at}`); }
+test('a switch erases the shown model, morphs the points, then builds the chosen one', () => {
+  for (const [from, to] of [[0, 1], [1, 2], [2, 0], [0, 2]]) {
+    const labels = [], vis = [];
+    let prevM = 0;
+    for (const t of T) {
+      const st = show(from, to, t);
+      if (labels.at(-1) !== st.scan.label) labels.push(st.scan.label);
+      if (vis.at(-1) !== st.visible) vis.push(st.visible);
+      assert.ok(st.m >= prevM - 1e-12, `m decreases at t=${t}`); prevM = st.m;
+      assert.equal(st.done, t >= SWITCH_MS, `done at t=${t}`);
+    }
+    const n = i => 'Scan ' + String(i + 1).padStart(2, '0');
+    assert.deepEqual(labels, [n(from), 'Recalage', n(to)]);
+    assert.deepEqual(vis, [from, -1, to]);
+    assert.ok(shown(show(from, to, 0).scan), 'the shown model is whole when the switch starts');
+    assert.ok(shown(show(from, to, SWITCH_MS).scan), 'the chosen model is whole when it ends');
   }
 });
 
-test('phases grow monotonically with scroll', () => {
-  let prev = story(0, 1);
-  for (const rs of RS) {
-    const st = story(rs, 1);
-    for (const key of ['k', 'q', 'm']) assert.ok(st[key] >= prev[key] - 1e-12, `${key} decreases at rs=${rs}`);
-    prev = st;
-  }
+test('the readouts switch half way through the morph', () => {
+  const half = SWITCH.erase + SWITCH.morph / 2;
+  assert.equal(show(0, 2, half - 1).fig, 0);
+  assert.equal(show(0, 2, half + 1).fig, 2);
 });
 
-test('scan labels follow Scan 01 → 02 → Recalage → 03 → 04, and the line switches once', () => {
-  const labels = [], lines = [];
-  for (const rs of RS) {
-    const st = story(rs, 1);
-    if (labels.at(-1) !== st.scan.label) labels.push(st.scan.label);
-    if (lines.at(-1) !== st.line) lines.push(st.line);
+test('the beam sweeps while erasing and building, never during the morph', () => {
+  for (const t of T) {
+    const st = show(0, 1, t), sc = scanState(st.scan);
+    if (st.scan.label === 'Recalage') { assert.ok(!sc.beamVisible, `beam at t=${t}`); assert.ok(sc.cloudVisible); }
   }
-  assert.deepEqual(labels, ['Scan 01', 'Scan 02', 'Recalage', 'Scan 03', 'Scan 04']);
-  assert.deepEqual(lines, [1, 'morph', 2]);
+  assert.ok(scanState(show(0, 1, SWITCH.erase / 2).scan).beamVisible);
+  assert.ok(scanState(show(0, 1, SWITCH_MS - SWITCH.build / 2).scan).beamVisible);
+});
+
+test('at rest, the chosen model is whole and nothing is scanning', () => {
+  for (const i of MODELS.keys()) {
+    const st = show(i, i, Infinity), sc = scanState(st.scan);
+    assert.equal(st.visible, i); assert.equal(st.fig, i);
+    assert.ok(shown(st.scan)); assert.ok(!sc.beamVisible);
+  }
 });
 
 test('on the mirrored line, solid clip, cloud cut and beam share one world x', () => {

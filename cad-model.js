@@ -1,4 +1,4 @@
-/* CAD models exported from 3D Builds designs (plateforme.json, portique.json), shared by index.html and projet.html.
+/* CAD models exported from 3D Builds designs (plateforme.json, portique.json, convoyeur.json), shared by index.html and projet.html.
    Each entry is one solid shape: integer points and triangle corners, both delta-encoded, and the copies placed in
    the assembly (sRGB colour, column-major matrix). The CAD axes are z-up: (x, y, z) becomes (x, z, -y) here.
    Copies are merged per colour into a few meshes. Thin, dense panels are redrawn: their exported mesh is too coarse
@@ -14,6 +14,9 @@ const CadModel = (() => {
     portique: {
       panelColor: 0xb9bfc3, panel: 'wire', sheetColor: 0xcfd3d6,
       look: { 0xb9bfc3: { roughness: .35, metalness: .7 }, 0xcfd3d6: { roughness: .3, metalness: .75 } },
+    },
+    convoyeur: {
+      look: { 0xc9ced3: { roughness: .32, metalness: .75 }, 0xaeb5bb: { roughness: .36, metalness: .7 }, 0x2f74b8: { roughness: .6, metalness: 0 }, 0xf1efe6: { roughness: .7, metalness: 0 } },
     },
   };
 

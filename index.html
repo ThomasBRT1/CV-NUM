@@ -30,7 +30,7 @@ html.locked,html.locked body{overflow:hidden}
 #loader.out{opacity:0;pointer-events:none}
 #pct{font-weight:300;font-size:clamp(26px,6vw,40px);font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:.01em;transition:opacity .5s ease}
 .foot{position:absolute;left:16px;right:16px;bottom:calc(44px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;color:var(--mute);transition:opacity .5s ease}
-#hero{position:relative;height:800vh}
+#hero{position:relative;height:100vh;height:100svh}
 .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 #stage{position:absolute;inset:0;opacity:0;transition:opacity 1s ease}
 #stage.on{opacity:1}
@@ -85,12 +85,17 @@ html.locked,html.locked body{overflow:hidden}
 .hint span::after{content:"";position:absolute;left:0;top:-40%;width:1px;height:40%;background:var(--acc);animation:drop 1.8s ease-in-out infinite}
 @keyframes drop{to{top:100%}}
 .right{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick .ctl{display:inline-flex;align-items:center;gap:8px;padding:0 14px}
+.pick .ctl .n{color:var(--dim);transition:color .2s ease}
+.pick .ctl[aria-pressed=true]{border-color:var(--acc);background:rgba(138,180,255,.08)}
+.pick .ctl[aria-pressed=true] .n{color:var(--acc)}
 .count{display:flex;align-items:baseline;gap:10px;color:var(--mute)}
 .count b{font:300 26px/1 Geist,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
 .ctl{color:var(--ink);background:rgba(7,8,10,.6);border:1px solid rgba(238,241,244,.3);border-radius:2px;height:44px;padding:0 18px;cursor:pointer;transition:border-color .2s ease,background-color .2s ease}
 .ctl:hover{border-color:var(--ink);background:rgba(238,241,244,.06)}
 .ctl:active{transform:scale(.97)}
-#next{position:relative;z-index:3;margin-top:-100vh;min-height:100vh;padding:58vh max(5vw,16px,env(safe-area-inset-right,0px)) 40px max(5vw,16px,env(safe-area-inset-left,0px));background:linear-gradient(to bottom,rgba(7,8,10,0) 0,var(--bg) 52vh)}
+#next{position:relative;z-index:3;min-height:100vh;padding:clamp(72px,12vh,128px) max(5vw,16px,env(safe-area-inset-right,0px)) 40px max(5vw,16px,env(safe-area-inset-left,0px));background:var(--bg)}
 #next .in{position:relative;z-index:1;max-width:1240px;margin:0 auto}
 #dust{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity .3s ease-out}
 #dust.on{opacity:1}
@@ -108,7 +113,7 @@ html.locked,html.locked body{overflow:hidden}
 .stats span{color:var(--mute);font-size:12px}
 .sec.gap{margin-top:clamp(110px,14vw,180px)}
 .method{margin:16px 0 0;color:var(--mute)}
-.projs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px clamp(24px,3vw,40px);margin-top:clamp(40px,6vw,72px)}
+.projs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px clamp(24px,3vw,40px);margin-top:clamp(40px,6vw,72px)}
 .proj{display:flex;flex-direction:column;gap:16px}
 .proj .k{margin:6px 0 0}
 .shot{display:block;padding:0;border:1px solid var(--edge);border-radius:2px;background:#16181c;cursor:pointer;overflow:hidden;aspect-ratio:16/10}
@@ -161,9 +166,10 @@ p.mail{margin:0}
 .foot2{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:clamp(80px,10vw,140px);padding-top:18px;border-top:1px solid var(--edge);color:var(--dim)}
 .foot2 a{color:var(--mute);text-decoration:none}
 .foot2 a:hover{color:var(--ink)}
+@media (max-width:1180px){.projs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){.projs{grid-template-columns:1fr}.block{grid-template-columns:1fr}.side .label{position:static;padding-top:0}.row{grid-template-columns:1fr 1fr}.row ul{grid-column:1/-1}.stats{grid-template-columns:repeat(2,1fr)}.stats div:nth-child(3){border-left:0;padding-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--edge)}}
 @media (max-width:600px){.row{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.row.key h3::after{display:table;margin:8px 0 0}}
-@media (max-width:600px){.hint,.ruler,.opt{display:none}.bar nav{gap:16px}.bar a .n{display:none}.bar a{letter-spacing:.04em}.head{flex-direction:column}.readout{flex-direction:row;flex-wrap:wrap;gap:4px 16px;font-size:12px}.readout .fig{display:none}.label{font-size:12px}}
+@media (max-width:600px){.pick .ctl{padding:0 11px}.pick .ctl .n{display:none}.hint,.ruler,.opt{display:none}.bar nav{gap:16px}.bar a .n{display:none}.bar a{letter-spacing:.04em}.head{flex-direction:column}.readout{flex-direction:row;flex-wrap:wrap;gap:4px 16px;font-size:12px}.readout .fig{display:none}.label{font-size:12px}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}.rv{opacity:1;transform:none}.rule{transform:none}}
 </style>
 </head>
@@ -204,7 +210,7 @@ p.mail{margin:0}
 <section id="hero">
   <div class="pin">
     <div id="stage">
-      <canvas id="gl" aria-label="Deux modèles 3D scannés l'un après l'autre : une plateforme acier à deux étages avec escaliers, caillebotis et garde-corps, puis un portique de palettisation inox avec tête de préhension à ventouses"></canvas>
+      <canvas id="gl" aria-label="Modèle 3D du projet choisi, scanné en nuage de points : plateforme acier à deux étages, portique de palettisation inox ou convoyeur élévateur agroalimentaire"></canvas>
     </div>
     <div class="ruler" id="ruler" aria-hidden="true"><div id="rulerIn"></div></div>
     <header class="hud top" id="hudTop">
@@ -222,7 +228,11 @@ p.mail{margin:0}
       </div>
     </header>
     <div class="hud bot mono" id="hudBot">
-      <div class="hint"><span></span>Faites défiler pour naviguer</div>
+      <div class="pick" role="group" aria-label="Choisir le modèle 3D">
+        <button class="ctl mono" type="button" data-pick="0" aria-pressed="true"><span class="n" aria-hidden="true">01</span>Plateforme</button>
+        <button class="ctl mono" type="button" data-pick="1" aria-pressed="false"><span class="n" aria-hidden="true">02</span>Portique</button>
+        <button class="ctl mono" type="button" data-pick="2" aria-pressed="false"><span class="n" aria-hidden="true">03</span>Convoyeur</button>
+      </div>
       <div class="right">
         <div class="count"><b id="cnt">0</b><span id="cntL">pièces modélisées</span></div>
       </div>
@@ -236,7 +246,7 @@ p.mail{margin:0}
     <header class="sec rv" id="projets">
       <p class="label mono">(02) Projets</p>
       <div class="rule"></div>
-      <h2 id="prTitle">Deux équipements modélisés en 3D, de l'ossature à la dernière vis.</h2>
+      <h2 id="prTitle">Trois équipements modélisés en 3D, de l'ossature à la dernière vis.</h2>
     </header>
 
     <div class="projs">
@@ -257,6 +267,15 @@ p.mail{margin:0}
         <ul class="facts mono"><li><b>3</b>axes asservis</li><li><b>4</b>ventouses</li><li><b>2</b>convoyeurs à palettes</li></ul>
         <ul class="chips"><li>Nomenclature d'achat</li><li>Schéma pneumatique</li><li>Plan d'entretien</li><li>Durée de vie</li></ul>
         <div class="acts"><a class="ctl mono" href="projet.html?p=portique">Détails du projet</a><button class="ctl mono" type="button" data-view="portique">Voir en 3D</button></div>
+      </article>
+      <article class="proj rv" aria-labelledby="pj3">
+        <button class="shot" type="button" data-view="convoyeur" aria-label="Voir le convoyeur en 3D"><img src="img/convoyeur.jpg" alt="Convoyeur élévateur inox en vue isométrique : bande bleue à tasseaux en pente, guides latéraux, nez relevable et armoire électrique sur pied" width="1200" height="750" loading="lazy"></button>
+        <p class="mono k">Projet 03 · Convoyage agroalimentaire</p>
+        <h3 id="pj3">Convoyeur élévateur agroalimentaire</h3>
+        <p class="desc">Convoyeur inox qui monte les produits de 0,2 à 2 m de haut sur une pente à 45° : bande alimentaire à tasseaux, motoréducteur et variateur, guides latéraux escamotables et nez relevable pour le nettoyage, armoire électrique et arrêts d'urgence.</p>
+        <ul class="facts mono"><li><b>45°</b>de pente</li><li><b>26</b>tasseaux</li><li><b>8</b>guides escamotables</li></ul>
+        <ul class="chips"><li>Inox 316L</li><li>Démontage rapide</li><li>Armoire électrique</li><li>Vérification des charges</li></ul>
+        <div class="acts"><a class="ctl mono" href="projet.html?p=convoyeur">Détails du projet</a><button class="ctl mono" type="button" data-view="convoyeur">Voir en 3D</button></div>
       </article>
     </div>
 
@@ -396,27 +415,24 @@ p.mail{margin:0}
 }
 </script>
 <script id="story">
-/* Scroll story and scan: pure modules, no DOM or WebGL. Tested by tests/story.test.mjs. */
+/* Model selector and scan: pure modules, no DOM or WebGL. Tested by tests/story.test.mjs. */
 const Story = (() => {
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-  // Plant centre: line 2 is turned half a turn about it, so a line-2 position sx sits at world x = 2·cx − sx.
+  // Plant centre: every model is centred on it; the morph vortex and the camera target are derived from it.
   const PLANT = { cx: .5, cz: .2 };
-  // Scan extent along a line, from its first machine to its last.
+  // Scan extent along x, from one end of a model to the other.
   const SX0 = -35.5, SX1 = 36.5;
-  // Scroll story, as [start, length] in smoothed scroll progress rs (0 = top of hero, 1 = end of hero).
-  const PHASES = {
-    tilt:    [.01, .15],   // top view → isometric
-    erase1:  [.19, .11],   // Scan 02: line 1 scanned back into points
-    morph:   [.31, .17],   // Recalage: points swirl from line 1 to line 2, camera orbits 180°
-    build2:  [.50, .12],   // Scan 03: line 2 rebuilt from points
-    descend: [.75, .23],   // camera comes down toward the Parcours section
-    erase2:  [.08, .80],   // Scan 04, measured along the descent
-    figSwitch: .5,         // readouts switch to line 2 half way through the morph
-  };
-  const phase = (x, [a, len]) => clamp((x - a) / len);
+  // The models the hero can show, in the order of the selector.
+  const MODELS = ['plateforme', 'portique', 'convoyeur'];
+  // A switch between two models, in ms: the shown model is scanned back into points, the points swirl onto
+  // the next model, which is then built from points. The first model is built by the intro scan (INTRO ms).
+  const SWITCH = { erase: 900, morph: 1600, build: 1100 };
+  const INTRO = 3400;
+  const SWITCH_MS = SWITCH.erase + SWITCH.morph + SWITCH.build;
+  const pad = i => 'Scan ' + String(i + 1).padStart(2, '0');
 
   // A scan sweeps forward (build) and back (erase); the visible edge is whichever is further back.
   function sweep(pFwd, pBack, mir) {
@@ -424,25 +440,19 @@ const Story = (() => {
     return sxB < sxF ? { sx: sxB, dir: -1, mir, morph: false } : { sx: sxF, dir: 1, mir, morph: false };
   }
 
-  // story(rs, introPi) → everything the hero shows for a scroll position; introPi is the timed Scan 01 progress.
-  function story(rs, introPi) {
-    const k = ease(phase(rs, PHASES.tilt));
-    const pe1 = phase(rs, PHASES.erase1);
-    const m = phase(rs, PHASES.morph);
-    const pb = phase(rs, PHASES.build2);
-    const q = ease(phase(rs, PHASES.descend));
-    const pe2 = phase(q, PHASES.erase2);
-    const line = m <= 0 ? 1 : m >= 1 ? 2 : 'morph';
+  // intro(pi) → the hero while the first model is built from points; pi is the timed progress in [0, 1].
+  function intro(pi) {
+    return { m: 0, from: 0, to: 0, visible: 0, fig: 0, done: pi >= 1, scan: { ...sweep(pi, 0, false), label: pad(0), pct: pi } };
+  }
+
+  // show(from, to, t) → the hero t ms after the visitor asked for model `to` while `from` was shown.
+  function show(from, to, t) {
+    const pe = clamp(t / SWITCH.erase), m = clamp((t - SWITCH.erase) / SWITCH.morph), pb = clamp((t - SWITCH.erase - SWITCH.morph) / SWITCH.build);
     let scan;
-    if (line === 1) scan = { ...sweep(introPi, pe1, false), label: pe1 > 0 ? 'Scan 02' : 'Scan 01', pct: pe1 > 0 ? pe1 : introPi };
-    else if (line === 'morph' || pb <= 0) scan = { sx: SX0, dir: 1, mir: false, morph: true, label: 'Recalage', pct: m };
-    else scan = { ...sweep(pb, pe2, true), label: pe2 > 0 ? 'Scan 04' : 'Scan 03', pct: pe2 > 0 ? pe2 : pb };
-    return {
-      k, q, m, line, l1Visible: line === 1, l2Visible: line === 2, scan,
-      fig: m < PHASES.figSwitch ? 1 : 2,
-      stageOpacity: Math.round((1 - .5 * q) * 100) / 100,
-      hudOpacity: clamp(1 - q * 2),
-    };
+    if (m <= 0) scan = { ...sweep(1, pe, false), label: pad(from), pct: pe };
+    else if (pb <= 0) scan = { sx: SX0, dir: 1, mir: false, morph: true, label: 'Recalage', pct: m };
+    else scan = { ...sweep(pb, 0, false), label: pad(to), pct: pb };
+    return { m, from, to, visible: m <= 0 ? from : pb > 0 ? to : -1, fig: m < .5 ? from : to, done: pb >= 1, scan };
   }
 
   // scanState(scan) → clip plane, cloud cut and beam, all splitting at the same world x.
@@ -479,7 +489,7 @@ const Story = (() => {
     return { level, avg, slow, fast };
   }
 
-  return { PLANT, SX0, SX1, PHASES, story, scanState, dprFor, quality, QUALITY_LEVELS, PIXEL_BUDGET };
+  return { PLANT, SX0, SX1, MODELS, SWITCH, SWITCH_MS, INTRO, intro, show, scanState, dprFor, quality, QUALITY_LEVELS, PIXEL_BUDGET };
 })();
 </script>
 <script>
@@ -599,11 +609,9 @@ function exitLoader() {
   links[1].addEventListener('click', ev => { ev.preventDefault(); jump(pj.getBoundingClientRect().top + scrollY - 96); });
   links[2].addEventListener('click', ev => { ev.preventDefault(); jump(pc.getBoundingClientRect().top + scrollY - 96); });
   links[3].addEventListener('click', ev => { ev.preventDefault(); jump(ct.getBoundingClientRect().top + scrollY - 72); });
-  // "Voir en 3D": back up into the hero, where the scroll story shows that model (smoothed scroll progress)
-  const VIEW_RS = { plateforme: .15, portique: .7 };
+  // "Voir en 3D": back up to the hero and show that model
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-    const hero = $('hero');
-    jump(Math.round(VIEW_RS[b.dataset.view] * (hero.offsetHeight - innerHeight)));
+    jump(0); pickScene(Story.MODELS.indexOf(b.dataset.view));
   }));
   const brand = $('brand'); brand.addEventListener('click', toTop);
   if (!RM) setTimeout(() => { brand.classList.add('scan'); setTimeout(() => brand.classList.remove('scan'), 1000); }, 1400);
@@ -621,12 +629,12 @@ function exitLoader() {
   addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
   addEventListener('resize', upd); upd();
 }
-let startScene = () => {}, snapScene = () => {};
+let startScene = () => {}, snapScene = () => {}, pickScene = () => {};
 const sc = document.createElement('script');
 sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-// the two CAD models load alongside three.js
+// the light previews of the CAD models load alongside three.js
 const getJSON = f => fetch(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
-const modelsReq = Promise.all([getJSON('plateforme.json'), getJSON('portique.json')]).then(([plateforme, portique]) => ({ plateforme, portique }));
+const modelsReq = Promise.all(Story.MODELS.map(n => getJSON(n + '.json')));
 sc.onload = () => { modelsReq.then(d => setTimeout(() => { try { initScene(d); ready = true; } catch (e) { fail(); console.error(e); } }, 30), e => { fail(); console.error(e); }); };
 sc.onerror = fail;
 document.head.appendChild(sc);
@@ -725,20 +733,10 @@ function initScene(models) {
   const MODEL_SPAN = 60;
   const cadModel = (data, parent, style) => CadModel.build(T, data, parent, { style, span: MODEL_SPAN, cx: Story.PLANT.cx, cz: Story.PLANT.cz, anisotropy: maxAniso });
 
-  /* LINE 1: two-level steel platform (frame, gratings, stairs, guardrails) */
-  const L1 = new T.Group(); scene.add(L1);
-  const PLAT = cadModel(models.plateforme, L1, 'plateforme');
-
-  /* LINE 2: stainless palletising gantry with a vacuum gripper head (frame, X/Y/Z axes, pallet conveyors, guarding).
-     Turned half a turn about the plant centre: the camera orbits 180° to face it. Centred on the plant centre,
-     its box is the same in world axes. */
-  const L2 = new T.Group(); L2.visible = false; scene.add(L2);
-  L2.rotation.y = Math.PI; L2.position.set(2 * Story.PLANT.cx, 0, 2 * Story.PLANT.cz); L2.updateMatrixWorld(true);
-  const PORT = cadModel(models.portique, L2, 'portique');
-  {
-    const b = PORT.box, cx = 2 * Story.PLANT.cx, cz = 2 * Story.PLANT.cz;
-    PORT.box = { x0: cx - b.x1, x1: cx - b.x0, h: b.h, z0: cz - b.z1, z1: cz - b.z0 };
-  }
+  /* the three models, all centred on the plant centre; only the chosen one is shown */
+  const GROUPS = Story.MODELS.map(() => { const g = new T.Group(); g.visible = false; scene.add(g); return g; });
+  const MOD = Story.MODELS.map((name, i) => cadModel(models[i], GROUPS[i], name));
+  GROUPS[0].visible = true;
 
   // the sun keeps its direction but moves back above the models; its shadow box covers both
   {
@@ -747,7 +745,7 @@ function initScene(models) {
     lc.position.copy(sun.position); lc.lookAt(sun.target.position); lc.updateMatrixWorld();
     const inv = lc.matrixWorldInverse, p = new T.Vector3();
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
-    for (const B of [PLAT.box, PORT.box]) for (const x of [B.x0, B.x1]) for (const y of [0, B.h]) for (const z of [B.z0, B.z1]) {
+    for (const B of MOD.map(o => o.box)) for (const x of [B.x0, B.x1]) for (const y of [0, B.h]) for (const z of [B.z0, B.z1]) {
       p.set(x, y, z).applyMatrix4(inv);
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, -p.z); z1 = Math.max(z1, -p.z);
     }
@@ -812,12 +810,13 @@ function initScene(models) {
     order.forEach((src, i) => { sorted[i * 3] = out[src * 3]; sorted[i * 3 + 1] = out[src * 3 + 1]; sorted[i * 3 + 2] = out[src * 3 + 2]; });
     return sorted;
   }
-  const cloudA = sampleCloud(L1, new Set());
-  const cloudB = sampleCloud(L2, new Set());
+  // one point cloud per model; a switch morphs the cloud of the shown model (position) into the next one (pB)
+  const CLOUDS = GROUPS.map(g => { const v = g.visible; g.visible = true; const c = sampleCloud(g, new Set()); g.visible = v; return c; });
+  const POS = CLOUDS.map(c => new T.BufferAttribute(c, 3)), PB = CLOUDS.map(c => new T.BufferAttribute(c, 3));
   const cloud = (() => {
     const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.BufferAttribute(cloudA, 3));
-    g.setAttribute('pB', new T.BufferAttribute(cloudB, 3));
+    g.setAttribute('position', POS[0]);
+    g.setAttribute('pB', PB[1]);
     let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
     const col = new Float32Array(NP * 3), rn = new Float32Array(NP);
     for (let i = 0; i < NP; i++) {
@@ -880,15 +879,15 @@ function initScene(models) {
   const beamEnds = [-11.25, 11.25].map(z => { const m = new T.Mesh(new T.SphereGeometry(.16, 16, 8), new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); m.position.set(0, .1, z); beam.add(m); return m; });
   // the beam is drawn 22.5 wide and 9 high; it stretches to each model's depth and height
   const beamFor = B => ({ y: Math.max(1, B.h * 1.1 / 9), z: (B.z1 - B.z0 + 2) / 22.5, cz: (B.z0 + B.z1) / 2 });
-  const BEAM = [beamFor(PLAT.box), beamFor(PORT.box)];
+  const BEAM = MOD.map(o => beamFor(o.box));
   // adapter: apply a Story scan to the clip plane, the point cloud and the beam
-  function setScan(scan) {
+  function setScan(scan, idx) {
     const s = Story.scanState(scan);
     solidPlane.normal.set(s.planeNx, 0, 0); solidPlane.constant = s.planeConst;
     cloudU.uSg.value = s.uSg; cloudU.uSx.value = s.uSx;
     cloud.visible = s.cloudVisible; beam.visible = s.beamVisible;
     if (s.beamVisible) {
-      const b = BEAM[scan.mir ? 1 : 0];
+      const b = BEAM[idx];
       beam.position.set(s.beamX, 0, b.cz); beam.scale.set(s.beamScaleX, b.y, b.z);
       for (const e of beamEnds) e.scale.set(1, 1 / b.y, 1 / b.z);
     }
@@ -896,12 +895,12 @@ function initScene(models) {
 
   const v3 = new T.Vector3();
 
-  /* camera: top view at rest; scroll tilts it to isometric, orbits a little during the morph, then comes down toward the viewer */
+  /* camera: isometric; it swings a little during the morph and moves from one model's framing to the next */
   const target = new T.Vector3(Story.PLANT.cx, 1.6, Story.PLANT.cz), R = 400, D2R = Math.PI / 180;
-  // framing boxes: the platform (line 1) and line 2; the morph moves from one to the other
+  // framing boxes, one per model
   const boxCorners = (xs, ys, zs) => { const c = []; for (const x of xs) for (const y of ys) for (const z of zs) c.push(new T.Vector3(x, y, z)); return c; };
   const cornersOf = B => boxCorners([B.x0, B.x1], [0, B.h], [B.z0, B.z1]);
-  const corners1 = cornersOf(PLAT.box), corners2 = cornersOf(PORT.box);
+  const CORNERS = MOD.map(o => cornersOf(o.box));
   const extent = list => {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const c of list) {
@@ -933,95 +932,122 @@ function initScene(models) {
   addEventListener('resize', resize);
   resize();
   let curAz = 0, curEl = 90;
-  function pose(k, q, m = 0) {
-    const portrait = W / H < .9, orb = Math.sin(Math.PI * m);
-    const az0 = portrait ? 90 : 0, az1 = -26;
-    const el = (lerp(lerp(89.9, 35.264, k), 24, q) - 11 * orb) * D2R, az = (lerp(az0, az1, k) - 180 * ease(m)) * D2R;   // half orbit during the morph
+  // pose(m, q, from, to): framing eased from one model to the next by the morph m; q fades the hero as it scrolls away
+  function pose(m, q, from, to) {
+    const orb = Math.sin(Math.PI * m);
+    const el = (32 - 9 * orb) * D2R, az = (-26 + 34 * orb) * D2R;
     curAz = az / D2R; curEl = el / D2R;
     cam.position.set(target.x + R * Math.cos(el) * Math.sin(az), target.y + R * Math.sin(el), target.z + R * Math.cos(el) * Math.cos(az));
     cam.up.set(0, 1, 0);
     cam.lookAt(target);
     cam.updateMatrixWorld();
-    const e1 = extent(corners1), e2 = extent(corners2), em = ease(m);
+    const e1 = extent(CORNERS[from]), e2 = extent(CORNERS[to]), em = ease(m);
     const [x0, x1, y0, y1] = e1.map((a, i) => lerp(a, e2[i], em));
-    const padX = Math.max(12, W * .03), padT = W < 600 ? 186 : 166, padB = W < 600 ? 90 : 80;
+    const padX = Math.max(12, W * .03), padT = W < 600 ? 186 : 166, padB = W < 600 ? 150 : 96;
     const aw = Math.max(50, W - 2 * padX), ah = Math.max(50, H - padT - padB);
-    const s = Math.max((x1 - x0) / aw, (y1 - y0) / ah) / (1 + .6 * q) / (1 + .28 * orb);
+    const s = Math.max((x1 - x0) / aw, (y1 - y0) / ah) / (1 + .2 * orb);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     cam.left = cx - (padX + aw / 2) * s; cam.right = cam.left + W * s;
-    cam.top = cy + (padT + ah / 2 + q * H * .22) * s; cam.bottom = cam.top - H * s;
+    cam.top = cy + (padT + ah / 2 + q * H * .12) * s; cam.bottom = cam.top - H * s;
     cam.updateProjectionMatrix();
   }
   const hero = $('hero'), stage = $('stage'), hudTop = $('hudTop'), hudBot = $('hudBot'), rulerEl = $('ruler');
-  let last = 0, rs = 0, started = false, lastOp = -1;
+  let last = 0, started = false, lastOp = -1;
   let heroH = hero.offsetHeight;
   const rulerIn = $('rulerIn');
   rulerIn.innerHTML = Array.from({ length: 40 }, (_, i) => `<p class="mono">${String(i).padStart(2, '0')}</p>`).join('');
   rulerEl.classList.add('on');
   let lastRul = -1;
   const cntEl = $('cnt'), angEl = $('ang'), scanNEl = $('scanN'), scanPEl = $('scanP'), figEl = $('fig'), cntL = $('cntL');
-  let lastAng = '', lastScanN = '', lastPct = -1, scanT0 = 0, lastFig = '', lastCnt = -1, lastCntL = '';
-  const SCAN_MS = RM ? 1 : 3400;
+  let lastAng = '', lastScanN = '', lastPct = -1, scanT0 = 0, lastFig = -1, lastCnt = -1, lastVis = 0;
+  const FIG = ['Fig. 01 / Plateforme acier à deux étages', 'Fig. 02 / Portique de palettisation inox', 'Fig. 03 / Convoyeur élévateur agroalimentaire'];
   addEventListener('resize', () => { heroH = hero.offsetHeight; });
-  // after a nav jump, land directly on the matching state instead of replaying the scroll story
-  snapScene = () => { heroH = hero.offsetHeight; rs = clamp(scrollY / Math.max(1, heroH - innerHeight)); };
+  snapScene = () => { heroH = hero.offsetHeight; };
+
+  // selector: a switch runs from `from` to `to`; a click during a switch is kept and played once it ends
+  const picks = document.querySelectorAll('[data-pick]');
+  let cur = 0, from = 0, to = 0, swT0 = 0, queued = -1;
+  const press = i => picks.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pick === i)));
+  function begin(i) {
+    from = cur; to = i; swT0 = performance.now();
+    cloud.geometry.setAttribute('position', POS[from]); cloud.geometry.setAttribute('pB', PB[to]);
+    track('modele-' + Story.MODELS[i]);
+  }
+  pickScene = i => {
+    if (!(i >= 0 && i < GROUPS.length)) return;
+    press(i);
+    const introBusy = !RM && (!scanT0 || performance.now() < scanT0 + Story.INTRO);
+    if (swT0 || introBusy) { queued = i; return; }
+    if (i !== cur) begin(i);
+  };
+  picks.forEach(b => b.addEventListener('click', () => pickScene(+b.dataset.pick)));
 
   function frame(now) {
     requestAnimationFrame(frame);
-    const raw = (now - (last || now)) / 1000, dt = Math.min(.05, raw);
+    const raw = (now - (last || now)) / 1000;
     last = now;
     // adaptive quality (Story.quality): two-way, resolution is the last thing given up
     if (raw > 0 && raw < .5) { qst = Story.quality(qst, raw * 1000); if (qst.level !== qLevel) applyQuality(qst.level); }
     const sy = scrollY;
-    if (sy > heroH - innerHeight * .15) return;            // scene hidden under the next section
-    const r = clamp(sy / Math.max(1, heroH - innerHeight));
-    rs += (r - rs) * (RM ? 1 : 1 - Math.exp(-dt * 6));
-    // scroll story (Story module): tilt, line 1 → particles, particles → line 2, then down to the next section
-    const pi = scanT0 ? clamp((now - scanT0) / SCAN_MS) : 0;
-    const st = Story.story(rs, pi);
-    L1.visible = st.l1Visible; L2.visible = st.l2Visible;
+    if (sy > heroH) return;                                // scene scrolled out of view
+    const q = clamp(sy / Math.max(1, heroH));
+    // selector state (Story module): intro scan of the first model, then switches between models
+    let st;
+    if (swT0) {
+      st = Story.show(from, to, RM ? Infinity : now - swT0);
+      if (st.done) {
+        cur = to; swT0 = 0;
+        const n = queued; queued = -1;
+        if (n >= 0 && n !== cur) begin(n);
+      }
+    } else {
+      const pi = scanT0 ? clamp((now - scanT0) / (RM ? 1 : Story.INTRO)) : 0;
+      st = cur === 0 && pi < 1 ? Story.intro(pi) : Story.show(cur, cur, Infinity);
+      if (pi >= 1 && queued >= 0) { const n = queued; queued = -1; if (n !== cur) begin(n); }
+    }
+    if (st.visible !== lastVis) { GROUPS.forEach((g, i) => { g.visible = i === st.visible; }); lastVis = st.visible; renderer.shadowMap.needsUpdate = true; }
     cloudU.uT.value = now / 1000;
     cloudU.uM.value = st.m;
-    pose(st.k, st.q, st.m);
-    setScan(st.scan);
-    const scanTxt = st.scan.label, pctV = Math.round(st.scan.pct * 100), f1 = st.fig === 1;
-    const figTxt = f1 ? 'Fig. 01 / Plateforme acier à deux étages' : 'Fig. 02 / Portique de palettisation inox';
-    const cntV = f1 ? PLAT.parts : 3, cntTxt = f1 ? 'pièces modélisées' : 'axes asservis';
+    pose(st.m, q, st.from, st.to);
+    setScan(st.scan, st.visible >= 0 ? st.visible : st.to);
+    const scanTxt = st.scan.label, pctV = Math.round(st.scan.pct * 100);
     const angTxt = `Lacet ${String(Math.round(mod(-curAz, 360))).padStart(3, '0')}° / Tangage ${String(Math.round(curEl)).padStart(2, '0')}°`;
-    const rul = Math.round(-sy * .35 % (48 * 20));
-    if (rul !== lastRul) { rulerIn.style.transform = `translate3d(0,${rul}px,0)`; lastRul = rul; }
+    const rul = Math.round(-now * .012 % (48 * 20));
+    if (rul !== lastRul && !RM) { rulerIn.style.transform = `translate3d(0,${rul}px,0)`; lastRul = rul; }
     if (angTxt !== lastAng) { angEl.textContent = angTxt; lastAng = angTxt; }
     if (scanTxt !== lastScanN) { scanNEl.textContent = scanTxt; lastScanN = scanTxt; }
     if (pctV !== lastPct) { scanPEl.textContent = String(pctV).padStart(3, '0') + '%'; lastPct = pctV; }
-    if (figTxt !== lastFig) { figEl.textContent = figTxt; lastFig = figTxt; }
+    if (st.fig !== lastFig) { figEl.textContent = FIG[st.fig]; lastFig = st.fig; }
+    const cntV = MOD[st.fig].parts;
     if (cntV !== lastCnt) { cntEl.textContent = cntV; lastCnt = cntV; }
-    if (cntTxt !== lastCntL) { cntL.textContent = cntTxt; lastCntL = cntTxt; }
     if (started) {
-      const op = st.stageOpacity;
-      if (op !== lastOp) { stage.style.opacity = op; hudTop.style.opacity = hudBot.style.opacity = rulerEl.style.opacity = st.hudOpacity; lastOp = op; }
+      const op = Math.round((1 - .5 * q) * 100) / 100;
+      if (op !== lastOp) { stage.style.opacity = op; hudTop.style.opacity = hudBot.style.opacity = rulerEl.style.opacity = clamp(1 - q * 2); lastOp = op; }
     }
     renderer.render(scene, cam);
   }
-  // first renders during the loader compile every shader (both lines and the cloud), so nothing stutters later
-  pose(0, 0); setScan(Story.story(0, 0).scan);
-  L2.visible = true; renderer.compile(scene, cam); L2.visible = false;
+  // first renders during the loader compile every shader (all models and the cloud), so nothing stutters later
+  pose(0, 0, 0, 0); setScan(Story.intro(0).scan, 0);
+  GROUPS.forEach(g => { g.visible = true; }); renderer.compile(scene, cam); GROUPS.forEach((g, i) => { g.visible = i === 0; });
   renderer.compile(scene, cam); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam);
-  // the detailed models (*.hd.bin, about 3.5 MB) replace the light previews once downloaded; the point cloud and the
-  // boxes stay those of the previews, which cover the same shapes. Skipped when the visitor asks to save data.
+  // the detailed models (*.hd.bin, about 4 MB in all) replace the light previews once downloaded, the shown one
+  // first; the point clouds and the boxes stay those of the previews, which cover the same shapes.
+  // Skipped when the visitor asks to save data.
   const upgrade = async () => {
     if (navigator.connection && navigator.connection.saveData) return;
-    try {
-      const [hp, hg] = await Promise.all([CadModel.load('plateforme.hd.bin'), CadModel.load('portique.hd.bin')]);
-      for (const [L, data, style, ref] of [[L1, hp, 'plateforme', PLAT], [L2, hg, 'portique', PORT]]) {
+    const order = [cur, ...Story.MODELS.keys()].filter((v, i, a) => a.indexOf(v) === i);
+    for (const i of order) {
+      try {
+        const data = await CadModel.load(Story.MODELS[i] + '.hd.bin'), L = GROUPS[i];
         const old = L.children.slice(), vis = L.visible;
-        const hd = cadModel(data, L, style);
+        const hd = cadModel(data, L, Story.MODELS[i]);
         for (const o of L.children) if (!old.includes(o)) for (const m of [].concat(o.material)) { m.clippingPlanes = [solidPlane]; m.clipShadows = true; }
         L.visible = true; renderer.compile(scene, cam); L.visible = vis;
         for (const o of old) { L.remove(o); o.geometry.dispose(); for (const m of [].concat(o.material)) { if (m.map) m.map.dispose(); m.dispose(); } }
-        ref.parts = hd.parts;
-      }
-      renderer.shadowMap.needsUpdate = true;
-    } catch (e) { console.warn('detailed models unavailable, keeping the previews', e); }
+        MOD[i].parts = hd.parts; lastCnt = -1;
+        renderer.shadowMap.needsUpdate = true;
+      } catch (e) { console.warn('detailed model unavailable, keeping the preview', Story.MODELS[i], e); }
+    }
   };
   startScene = () => {
     setTimeout(upgrade, 1200);

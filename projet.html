@@ -102,6 +102,7 @@ ol.checks b{font-weight:500}
   <nav class="mono" aria-label="Projets">
     <a href="projet.html?p=plateforme" data-p="plateforme">Plateforme</a>
     <a href="projet.html?p=portique" data-p="portique">Portique</a>
+    <a href="projet.html?p=convoyeur" data-p="convoyeur">Convoyeur</a>
   </nav>
 </div></div>
 
@@ -214,6 +215,31 @@ const PROJECTS = {
       </tbody></table>`],
     ],
   },
+  convoyeur: {
+    kicker: 'Projet 03 · Convoyage agroalimentaire',
+    title: 'Convoyeur élévateur agroalimentaire',
+    lead: "Convoyeur inox qui reprend les produits à 0,2 m du sol et les monte à 2 m sur une pente à 45°. La bande alimentaire à tasseaux tourne sur des glissières en PEHD ; les guides latéraux s'escamotent, les patins de retour se déboîtent et le nez se relève pour faciliter le lavage.",
+    panelsLabel: '',
+    facts: [['3,2 × 0,9 × 2,1 m', 'encombrement'], ['45°', 'de pente'], ['26', 'tasseaux sur la bande'], ['8', 'guides escamotables']],
+    sections: [
+      ['Composition', `<dl class="spec">
+        <dt>Châssis</dt><dd>Mécano-soudé en inox 316L, sur pieds, avec jambes de force et liens de pieds.</dd>
+        <dt>Bande</dt><dd>Bande alimentaire bleue en TPE, largeur 480 mm, 26 tasseaux, sur glissières en PEHD. Rouleau de renvoi bas, angle bas à joues et patins.</dd>
+        <dt>Guidage</dt><dd>Huit guides latéraux escamotables (entrée, deux tronçons de pente, sortie, à droite et à gauche), sur pivots et doigts d'indexage, montants amovibles.</dd>
+        <dt>Tête</dt><dd>Arbre moteur et pignons, nez relevable à détente rapide, patins de retour mobiles en bas, en haut et en tête.</dd>
+      </dl>`],
+      ['Motorisation et commande', `<div class="scroll"><table class="tbl"><thead><tr><th>Fonction</th><th>Matériel</th><th class="hide-s">Référence</th></tr></thead><tbody>
+        <tr><td>Entraînement</td><td>Motoréducteur 0,37 kW, 29 tr/min</td><td class="ref hide-s">SEW KESA37/T</td></tr>
+        <tr><td>Vitesse</td><td>Variateur de vitesse 0,37 kW</td><td class="ref hide-s">Schneider ATV320</td></tr>
+        <tr><td>Protection</td><td>Disjoncteur moteur, contacteur, interrupteur-sectionneur</td><td class="ref hide-s">GV2ME07, LC1D09, VCF01</td></tr>
+        <tr><td>Sécurité</td><td>Module de sécurité, arrêts d'urgence sur les pieds</td><td class="ref hide-s">XPS, XALK178</td></tr>
+        <tr><td>Pupitre</td><td>Boutons marche, arrêt, réarmement et voyant</td><td class="ref hide-s">XB5</td></tr>
+      </tbody></table></div>
+      <p class="note mono">Armoire électrique sur support · Alimentation 24 V · Câbles en presse-étoupes</p>`],
+      ['Essai simulé', `<p class="muted">Les bras des guides latéraux ont été chargés dans le modèle : effort de 300 N sur le doigt, flèche limitée à 2 mm, coefficient de sécurité visé 1,5.</p>`],
+      ['Hygiène et nettoyage', `<p>Les pièces au contact des produits sont en inox 316L, en PEHD ou en TPE alimentaire. Guides, patins de retour et nez se démontent ou se relèvent pour laver la bande et le châssis.</p>`],
+    ],
+  },
 };
 
 const pid = PROJECTS[new URLSearchParams(location.search).get('p')] ? new URLSearchParams(location.search).get('p') : 'plateforme';
@@ -225,7 +251,7 @@ $('gl').setAttribute('aria-label', P.title + ' en 3D, à faire tourner et zoomer
 document.querySelectorAll('.top nav a').forEach(a => { if (a.dataset.p === pid) a.setAttribute('aria-current', 'page'); });
 $('facts').innerHTML = P.facts.map(([v, l]) => `<div><b>${esc(v)}</b><span class="mono">${esc(l)}</span></div>`).join('');
 $('sheet').innerHTML = P.sections.map(([h, body], i) => `<section class="sheet" aria-labelledby="s${i}"><div class="side"><p class="label mono" id="s${i}">(${String(i + 1).padStart(2, '0')}) ${esc(h)}</p></div><div class="main">${body}</div></section>`).join('');
-const other = pid === 'plateforme' ? 'portique' : 'plateforme';
+const ORDER = Object.keys(PROJECTS), other = ORDER[(ORDER.indexOf(pid) + 1) % ORDER.length];
 $('next').innerHTML = `<a href="index.html#projets">Retour<b>Portfolio</b></a><a href="projet.html?p=${other}" style="text-align:right">Projet suivant<b>${esc(PROJECTS[other].title)}</b></a>`;
 
 /* ---------- viewer: three.js r128, a small orbit control, renders only when something changes ---------- */
@@ -266,6 +292,7 @@ function viewer(data) {
 
   // the wire-mesh guard or the gratings can be hidden to see inside
   const pb = $('panels');
+  if (!model.panels.length) document.querySelector('.ctrls .sep').hidden = true;
   if (model.panels.length) {
     pb.hidden = false; pb.textContent = P.panelsLabel;
     pb.onclick = () => { const on = pb.getAttribute('aria-pressed') !== 'true'; pb.setAttribute('aria-pressed', on); model.panels.forEach(m => m.visible = on); dirty = true; };
