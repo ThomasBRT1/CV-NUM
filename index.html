@@ -895,7 +895,7 @@ function initScene(models) {
 
   const v3 = new T.Vector3();
 
-  /* camera: isometric; it swings a little during the morph and moves from one model's framing to the next */
+  /* camera: isometric, fixed heading; during the morph it rises and pulls back a little while moving to the next model's framing */
   const target = new T.Vector3(Story.PLANT.cx, 1.6, Story.PLANT.cz), R = 400, D2R = Math.PI / 180;
   // framing boxes, one per model
   const boxCorners = (xs, ys, zs) => { const c = []; for (const x of xs) for (const y of ys) for (const z of zs) c.push(new T.Vector3(x, y, z)); return c; };
@@ -934,18 +934,19 @@ function initScene(models) {
   let curAz = 0, curEl = 90;
   // pose(m, q, from, to): framing eased from one model to the next by the morph m; q fades the hero as it scrolls away
   function pose(m, q, from, to) {
+    // no sideways swing: the camera keeps its heading, rises a little and pulls back while the points swirl
     const orb = Math.sin(Math.PI * m);
-    const el = (32 - 9 * orb) * D2R, az = (-26 + 34 * orb) * D2R;
+    const el = (32 + 6 * orb) * D2R, az = -26 * D2R;
     curAz = az / D2R; curEl = el / D2R;
     cam.position.set(target.x + R * Math.cos(el) * Math.sin(az), target.y + R * Math.sin(el), target.z + R * Math.cos(el) * Math.cos(az));
     cam.up.set(0, 1, 0);
     cam.lookAt(target);
     cam.updateMatrixWorld();
-    const e1 = extent(CORNERS[from]), e2 = extent(CORNERS[to]), em = ease(m);
+    const e1 = extent(CORNERS[from]), e2 = extent(CORNERS[to]), em = m * m * m * (m * (m * 6 - 15) + 10);   // smootherstep: no jolt at either end
     const [x0, x1, y0, y1] = e1.map((a, i) => lerp(a, e2[i], em));
     const padX = Math.max(12, W * .03), padT = W < 600 ? 186 : 166, padB = W < 600 ? 150 : 96;
     const aw = Math.max(50, W - 2 * padX), ah = Math.max(50, H - padT - padB);
-    const s = Math.max((x1 - x0) / aw, (y1 - y0) / ah) / (1 + .2 * orb);
+    const s = Math.max((x1 - x0) / aw, (y1 - y0) / ah) * (1 + .12 * orb);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     cam.left = cx - (padX + aw / 2) * s; cam.right = cam.left + W * s;
     cam.top = cy + (padT + ah / 2 + q * H * .12) * s; cam.bottom = cam.top - H * s;
